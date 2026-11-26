@@ -17,7 +17,16 @@ pub enum Element {
 ///   same element   → 1.0
 /// Hint: match on the tuple `(attack, defender)`.
 pub fn multiplier(attack: Element, defender: Element) -> f64 {
-    todo!()
+    match (attack, defender) {
+        (Element::Fire, Element::Frost) => 2.0,
+        (Element::Frost, Element::Arcane) => 2.0,
+        (Element::Arcane, Element::Fire) => 2.0,
+        (Element::Frost, Element::Fire) => 0.5,
+        (Element::Fire, Element::Arcane) => 0.5,
+        (Element::Arcane, Element::Frost) => 0.5,
+        (a, d) if a == d => 1.0,
+        _ => 1.0,
+    }
 }
 
 /// Titles by level:
@@ -27,15 +36,30 @@ pub fn multiplier(attack: Element, defender: Element) -> f64 {
 ///   10..=19  → "Archmage"
 ///   20 and up → "Legend"
 pub fn title(level: u32) -> &'static str {
-    todo!()
+    match level {
+        0 => "Unawakened",
+        1..=4 => "Apprentice",
+        5..=9 => "Adept",
+        10..=19 => "Archmage",
+        _ => "Legend",
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Creature {
     Slime,
-    Goblin { hp: u32 },
-    Wraith { hp: u32, element: Element },
-    Dragon { hp: u32, element: Element, flying: bool },
+    Goblin {
+        hp: u32,
+    },
+    Wraith {
+        hp: u32,
+        element: Element,
+    },
+    Dragon {
+        hp: u32,
+        element: Element,
+        flying: bool,
+    },
 }
 
 /// How scared should you be?
@@ -48,7 +72,19 @@ pub enum Creature {
 ///   any other Dragon              → "deadly"
 /// Hint: match guards (`if ...`) and nested patterns.
 pub fn threat(creature: &Creature) -> &'static str {
-    todo!()
+    match creature {
+        Creature::Slime => "harmless",
+        Creature::Goblin { hp } if *hp < 20 => "weak",
+        Creature::Goblin { .. } => "annoying",
+        Creature::Wraith { hp, element } if *element == Element::Arcane => "deadly",
+        Creature::Wraith { .. } => "dangerous",
+        Creature::Dragon {
+            hp,
+            element,
+            flying,
+        } if *flying => "run",
+        Creature::Dragon { .. } => "deadly",
+    }
 }
 
 /// The loot message. Bind the matched value with `n @ range`:
@@ -57,13 +93,21 @@ pub fn threat(creature: &Creature) -> &'static str {
 ///   10..=99  → "A pouch of n gold."
 ///   100+     → "A dragon's hoard: n gold!"
 pub fn loot_message(gold: u32) -> String {
-    todo!()
+    match gold {
+        0 => "Nothing.".to_string(),
+        n @ 1..=9 => format!("A few coins ({n})."),
+        n @ 10..=99 => format!("A pouch of {n} gold."),
+        n @ _ => format!("A dragon's hoard: {n} gold!"),
+    }
 }
 
 /// Is this a boss? Dragons always are; Wraiths with more than 100 hp too.
 /// Hint: the `matches!` macro.
 pub fn is_boss(creature: &Creature) -> bool {
-    todo!()
+    matches!(
+        creature,
+        Creature::Dragon { .. } | Creature::Wraith { hp: 101.., .. }
+    )
 }
 
 #[cfg(test)]
@@ -96,10 +140,36 @@ mod tests {
         assert_eq!(threat(&Creature::Slime), "harmless");
         assert_eq!(threat(&Creature::Goblin { hp: 12 }), "weak");
         assert_eq!(threat(&Creature::Goblin { hp: 20 }), "annoying");
-        assert_eq!(threat(&Creature::Wraith { hp: 50, element: Arcane }), "deadly");
-        assert_eq!(threat(&Creature::Wraith { hp: 50, element: Frost }), "dangerous");
-        assert_eq!(threat(&Creature::Dragon { hp: 500, element: Fire, flying: true }), "run");
-        assert_eq!(threat(&Creature::Dragon { hp: 500, element: Fire, flying: false }), "deadly");
+        assert_eq!(
+            threat(&Creature::Wraith {
+                hp: 50,
+                element: Arcane
+            }),
+            "deadly"
+        );
+        assert_eq!(
+            threat(&Creature::Wraith {
+                hp: 50,
+                element: Frost
+            }),
+            "dangerous"
+        );
+        assert_eq!(
+            threat(&Creature::Dragon {
+                hp: 500,
+                element: Fire,
+                flying: true
+            }),
+            "run"
+        );
+        assert_eq!(
+            threat(&Creature::Dragon {
+                hp: 500,
+                element: Fire,
+                flying: false
+            }),
+            "deadly"
+        );
     }
 
     #[test]
@@ -112,9 +182,19 @@ mod tests {
 
     #[test]
     fn spotting_bosses() {
-        assert!(is_boss(&Creature::Dragon { hp: 1, element: Frost, flying: false }));
-        assert!(is_boss(&Creature::Wraith { hp: 150, element: Fire }));
-        assert!(!is_boss(&Creature::Wraith { hp: 100, element: Fire }));
+        assert!(is_boss(&Creature::Dragon {
+            hp: 1,
+            element: Frost,
+            flying: false
+        }));
+        assert!(is_boss(&Creature::Wraith {
+            hp: 150,
+            element: Fire
+        }));
+        assert!(!is_boss(&Creature::Wraith {
+            hp: 100,
+            element: Fire
+        }));
         assert!(!is_boss(&Creature::Goblin { hp: 999 }));
     }
 }

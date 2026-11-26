@@ -17,19 +17,30 @@ pub enum Loot {
 /// The gold value of a piece of loot: Gold(n) is worth n, all else 0.
 /// Use `if let ... else`.
 pub fn gold_value(loot: &Loot) -> u32 {
-    todo!()
+    if let Loot::Gold(n) = loot { *n } else { 0 }
 }
 
 /// If the loot is a potion, drink it: add its mana (capped at MAX_MANA)
 /// and return true. Anything else: leave the mana alone, return false.
 pub fn drink_if_potion(mana: &mut u32, loot: &Loot) -> bool {
-    todo!()
+    if let Loot::Potion { mana: m } = *loot {
+        *mana = (*mana + m).min(MAX_MANA);
+        return true;
+    } else {
+        false
+    }
 }
 
 /// The names of all scrolls in a chest, in order.
 /// A `for` loop with an `if let` inside.
 pub fn scroll_names(chest: &[Loot]) -> Vec<&str> {
-    todo!()
+    let mut scrolls: Vec<&str> = vec![];
+    for item in chest {
+        if let Loot::Scroll(scroll) = item {
+            scrolls.push(scroll);
+        }
+    }
+    scrolls
 }
 
 /// Read scrolls from the top of the pile (the END of the Vec) until none
@@ -37,7 +48,16 @@ pub fn scroll_names(chest: &[Loot]) -> Vec<&str> {
 ///   ["Fireball", "Heal", "Meteor"] → "Meteor, Heal, Fireball"
 /// Use `while let Some(scroll) = pile.pop()`.
 pub fn read_pile(pile: Vec<String>) -> String {
-    todo!()
+    let mut mpile = pile;
+    let mut res = String::new();
+    while let Some(scroll) = mpile.pop() {
+        if res == "" {
+            res = format!("{scroll}")
+        } else {
+            res = format!("{res}, {scroll}")
+        }
+    }
+    res
 }
 
 /// Provided: the mana cost of a known spell.
@@ -56,7 +76,15 @@ pub fn spell_cost(name: &str) -> Option<u32> {
 ///   "dance"         → "That is not a cast command."
 /// Hint: `input.strip_prefix("cast ")` returns an Option<&str>.
 pub fn parse_cast(input: &str) -> String {
-    todo!()
+    let Some(spell) = input.strip_prefix("cast ") else {
+        return format!("That is not a cast command.");
+    };
+    let cost = spell_cost(spell);
+    if cost.is_none() {
+        return format!("Unknown spell: {spell}");
+    } else {
+        return format!("Casting {spell} for {} mana.", cost.unwrap());
+    }
 }
 
 #[cfg(test)]
@@ -96,7 +124,11 @@ mod tests {
 
     #[test]
     fn reading_the_pile_from_the_top() {
-        let pile = vec![String::from("Fireball"), String::from("Heal"), String::from("Meteor")];
+        let pile = vec![
+            String::from("Fireball"),
+            String::from("Heal"),
+            String::from("Meteor"),
+        ];
         assert_eq!(read_pile(pile), "Meteor, Heal, Fireball");
         assert_eq!(read_pile(Vec::new()), "");
     }

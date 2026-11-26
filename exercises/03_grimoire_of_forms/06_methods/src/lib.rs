@@ -18,40 +18,55 @@ impl Mage {
     /// Associated function (no `self`): a level-1 mage with
     /// STARTING_MANA out of STARTING_MANA. Called as `Mage::new("Tiberius")`.
     pub fn new(name: &str) -> Self {
-        todo!()
+        Mage {
+            name: name.to_string(),
+            level: 1,
+            mana: STARTING_MANA,
+            max_mana: STARTING_MANA,
+        }
     }
 
     /// Is there enough mana for a spell of this cost?
     pub fn can_cast(&self, cost: u32) -> bool {
-        todo!()
+        self.mana >= cost
     }
 
     /// Spend the mana if possible (reuse `can_cast`!). Returns whether
     /// the spell was cast.
     pub fn cast(&mut self, cost: u32) -> bool {
-        todo!()
+        if self.can_cast(cost) {
+            self.mana -= cost;
+            return true;
+        }
+        false
     }
 
     /// Refill mana to max_mana.
     pub fn rest(&mut self) {
-        todo!()
+        self.mana = self.max_mana
     }
 
     /// One level up: +1 level, +10 max_mana, mana refilled.
     pub fn level_up(&mut self) {
-        todo!()
+        self.level += 1;
+        self.max_mana += 10;
+        self.mana = self.max_mana;
     }
 
     /// "Tiberius the Apprentice" (level 1–4), "… the Adept" (5–9),
     /// "… the Archmage" (10+).
     pub fn title(&self) -> String {
-        todo!()
+        match self.level {
+            1..=4 => format!("{} the Apprentice", self.name),
+            5..=9 => format!("{} the Adept", self.name),
+            _ => format!("{} the Archmage", self.name),
+        }
     }
 
     /// The mage retires — this consumes the mage, nobody can use it after.
     /// Returns "Tiberius retires at level 7."
     pub fn retire(self) -> String {
-        todo!()
+        format!("{} retires at level {}.", self.name, self.level)
     }
 }
 
@@ -65,13 +80,18 @@ pub enum Element {
 impl Element {
     /// All elements, in order. An associated function.
     pub fn all() -> [Element; 3] {
-        todo!()
+        [Element::Fire, Element::Frost, Element::Arcane]
     }
 
     /// Fire beats Frost, Frost beats Arcane, Arcane beats Fire.
     /// Element is Copy, so taking `self` by value is fine (and idiomatic).
     pub fn beats(self, other: Element) -> bool {
-        todo!()
+        match (self, other) {
+            (Element::Fire, Element::Frost) => true,
+            (Element::Frost, Element::Arcane) => true,
+            (Element::Arcane, Element::Fire) => true,
+            _ => false,
+        }
     }
 }
 
@@ -82,7 +102,15 @@ mod tests {
     #[test]
     fn summoning_a_new_mage() {
         let mage = Mage::new("Tiberius");
-        assert_eq!(mage, Mage { name: String::from("Tiberius"), level: 1, mana: 100, max_mana: 100 });
+        assert_eq!(
+            mage,
+            Mage {
+                name: String::from("Tiberius"),
+                level: 1,
+                mana: 100,
+                max_mana: 100
+            }
+        );
     }
 
     #[test]
@@ -131,7 +159,10 @@ mod tests {
 
     #[test]
     fn the_wheel_of_elements() {
-        assert_eq!(Element::all(), [Element::Fire, Element::Frost, Element::Arcane]);
+        assert_eq!(
+            Element::all(),
+            [Element::Fire, Element::Frost, Element::Arcane]
+        );
         assert!(Element::Fire.beats(Element::Frost));
         assert!(Element::Frost.beats(Element::Arcane));
         assert!(Element::Arcane.beats(Element::Fire));

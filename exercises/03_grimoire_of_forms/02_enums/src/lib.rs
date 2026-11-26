@@ -16,12 +16,20 @@ pub enum Element {
 /// The element that `element` is strong against.
 /// `strong_against(Element::Fire)` → `Element::Frost`
 pub fn strong_against(element: Element) -> Element {
-    todo!()
+    match element {
+        Element::Fire => Element::Frost,
+        Element::Frost => Element::Arcane,
+        Element::Arcane => Element::Fire,
+    }
 }
 
 /// The rune for each element: Fire '🔥', Frost '❄', Arcane '✨'.
 pub fn rune(element: Element) -> char {
-    todo!()
+    match element {
+        Element::Fire => '🔥',
+        Element::Frost => '❄',
+        Element::Arcane => '✨',
+    }
 }
 
 // TODO: define `pub enum Potion` with #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +38,13 @@ pub fn rune(element: Element) -> char {
 //   - `Mana`, carrying a u32 (the mana it restores)
 //   - `Invisibility`, with a named field `turns: u32`
 //   - `Water`, carrying nothing
+#[derive(Debug, Clone, PartialEq)]
+pub enum Potion {
+    Health(u32),
+    Mana(u32),
+    Invisibility { turns: u32 },
+    Water,
+}
 
 /// A label for the shop window:
 ///   Health(30)                 → "Health potion (+30 HP)"
@@ -37,13 +52,21 @@ pub fn rune(element: Element) -> char {
 ///   Invisibility { turns: 3 }  → "Invisibility potion (3 turns)"
 ///   Water                      → "Just water"
 pub fn label(potion: &Potion) -> String {
-    todo!()
+    match potion {
+        Potion::Health(hp) => format!("Health potion (+{hp} HP)"),
+        Potion::Mana(mana) => format!("Mana potion (+{mana} mana)"),
+        Potion::Invisibility { turns } => format!("Invisibility potion ({turns} turns)"),
+        Potion::Water => String::from("Just water"),
+    }
 }
 
 /// How much mana drinking this potion restores. Only Mana potions do.
 /// Hint: a `_` arm catches "everything else".
 pub fn mana_restored(potion: &Potion) -> u32 {
-    todo!()
+    match potion {
+        Potion::Mana(mana) => *mana,
+        _ => 0u32,
+    }
 }
 
 /// Ranks with explicit discriminants: the number is the minimum level.
@@ -56,7 +79,7 @@ pub enum Rank {
 
 /// The minimum level for a rank. Hint: `rank as u32`.
 pub fn min_level(rank: Rank) -> u32 {
-    todo!()
+    rank as u32
 }
 
 #[cfg(test)]
@@ -81,7 +104,10 @@ mod tests {
     fn potion_labels() {
         assert_eq!(label(&Potion::Health(30)), "Health potion (+30 HP)");
         assert_eq!(label(&Potion::Mana(50)), "Mana potion (+50 mana)");
-        assert_eq!(label(&Potion::Invisibility { turns: 3 }), "Invisibility potion (3 turns)");
+        assert_eq!(
+            label(&Potion::Invisibility { turns: 3 }),
+            "Invisibility potion (3 turns)"
+        );
         assert_eq!(label(&Potion::Water), "Just water");
     }
 
