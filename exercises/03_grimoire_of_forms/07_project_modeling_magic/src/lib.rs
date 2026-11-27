@@ -12,8 +12,6 @@
 //
 // The tests in `tests/modeling_magic.rs` check your work, phase by phase.
 
-use crate::Command::Quit;
-
 pub const MAX_MANA: u32 = 100;
 pub const POTION_STRENGTH: u32 = 50;
 
@@ -386,7 +384,6 @@ impl Game {
             }
             Command::Cast(n) => {
                 let foe = self.foes.first_mut();
-                let mut res = String::new();
                 if foe.is_none() {
                     return format!("nothing to fight");
                 }
@@ -398,7 +395,7 @@ impl Game {
                         damage,
                         defeated,
                     } => {
-                        res = format!(
+                        let mut res = format!(
                             "you cast {} on {} and did {} damage",
                             spell, ff.name, damage
                         );
@@ -409,16 +406,16 @@ impl Game {
                         } else {
                             self.foes[0] = ff.to_owned();
                         }
+                        return res;
                     }
                     CastOutcome::LevelTooLow { required } => {
-                        res = format!("to low level (are {}, need {required})", self.mage.level)
+                        return format!("to low level (are {}, need {required})", self.mage.level);
                     }
                     CastOutcome::NotEnoughMana { needed, available } => {
-                        res = format!("Not enough mana (needs {needed}, have {available})")
+                        return format!("Not enough mana (needs {needed}, have {available})");
                     }
-                    CastOutcome::UnknownSpell => res = format!("Unknown spell"),
+                    CastOutcome::UnknownSpell => return format!("Unknown spell"),
                 }
-                res
             }
             Command::Help => {
                 String::from("posible commandes: list, cast, rest, potion, read, look, help, quit")

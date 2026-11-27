@@ -5,7 +5,7 @@
 
 /// Greet a mage by name: `greet("Tiberius")` → `"Hail, Tiberius!"`
 pub fn greet(name: &str) -> String {
-    todo!()
+    format!("Hail, {name}!")
 }
 
 /// Write a word onto a scroll. Words are separated by a single space,
@@ -14,28 +14,36 @@ pub fn greet(name: &str) -> String {
 /// ""             + "ignis" → "ignis"
 /// "ignis"        + "magna" → "ignis magna"
 pub fn inscribe(scroll: &mut String, word: &str) {
-    todo!()
+    if scroll != "" {
+        scroll.push_str(" ");
+    }
+    scroll.push_str(word);
 }
 
 /// How many *runes* (characters) does the word have?  `"ᚠᚢᚦ"` → 3
 pub fn rune_count(word: &str) -> usize {
-    todo!()
+    word.chars().count()
 }
 
 /// How many *bytes* does the word weigh in memory?  `"ᚠᚢᚦ"` → 9
 pub fn byte_weight(word: &str) -> usize {
-    todo!()
+    word.len()
 }
 
 /// The first rune of a word, or `None` for an empty word.
 pub fn first_rune(word: &str) -> Option<char> {
-    todo!()
+    word.chars().rev().last()
 }
 
 /// Counter-spells are spoken backwards: `"ignis"` → `"singi"`.
 /// Must work for any Unicode text, e.g. `"ᚠᚢᚦ"` → `"ᚦᚢᚠ"`.
 pub fn reverse_incantation(spell: &str) -> String {
-    todo!()
+    let refs = spell.chars().rev();
+    let mut s = String::new();
+    for r in refs {
+        s.push(r);
+    }
+    s
 }
 
 /// Keep only the first `n` runes (characters!) of a spell name.
@@ -43,13 +51,21 @@ pub fn reverse_incantation(spell: &str) -> String {
 ///
 /// `truncate_runes("Fireball", 4)` → `"Fire"`, `truncate_runes("Ætherblast", 3)` → `"Æth"`
 pub fn truncate_runes(spell: &str, n: usize) -> String {
-    todo!()
+    let lenth = spell.chars().count();
+    if lenth < n {
+        return spell.to_string();
+    }
+    let mut res = String::new();
+    for c in spell.chars().take(n) {
+        res.push(c)
+    }
+    return res;
 }
 
 /// Battle cry: trim surrounding whitespace and SHOUT it.
 /// `"  for the academy! \n"` → `"FOR THE ACADEMY!"`
 pub fn battle_cry(words: &str) -> String {
-    todo!()
+    words.trim().to_uppercase()
 }
 
 #[cfg(test)]
@@ -73,7 +89,11 @@ mod tests {
     #[test]
     fn runes_are_not_bytes() {
         assert_eq!(rune_count("ᚠᚢᚦ"), 3);
-        assert_eq!(byte_weight("ᚠᚢᚦ"), 9, "each of these runes takes 3 bytes in UTF-8");
+        assert_eq!(
+            byte_weight("ᚠᚢᚦ"),
+            9,
+            "each of these runes takes 3 bytes in UTF-8"
+        );
         assert_eq!(rune_count("café"), 4);
         assert_eq!(byte_weight("café"), 5);
     }
@@ -93,7 +113,11 @@ mod tests {
     #[test]
     fn truncating_by_runes_not_bytes() {
         assert_eq!(truncate_runes("Fireball", 4), "Fire");
-        assert_eq!(truncate_runes("Ætherblast", 3), "Æth", "💥 slicing bytes would split 'Æ'");
+        assert_eq!(
+            truncate_runes("Ætherblast", 3),
+            "Æth",
+            "💥 slicing bytes would split 'Æ'"
+        );
         assert_eq!(truncate_runes("Heal", 10), "Heal");
     }
 

@@ -8,13 +8,16 @@
 /// A party of 0 is a *bug in the caller* — panic with a message containing
 /// "empty party".
 pub fn split_loot(gold: u32, party_size: u32) -> u32 {
-    todo!()
+    if party_size == 0 {
+        panic!("you cannot have a empty party")
+    };
+    gold / party_size
 }
 
 /// Read the spell on `page`. The caller promises the page exists, so plain
 /// indexing is fine — an out-of-range page panics on its own.
 pub fn read_page(book: &[String], page: usize) -> &str {
-    todo!()
+    &book[page]
 }
 
 /// Channel `cost` mana out of `mana`.
@@ -23,7 +26,7 @@ pub fn read_page(book: &[String], page: usize) -> &str {
 /// If that guarantee is ever broken, the spell backfires: panic with a message
 /// containing "backfire". Hint: `checked_sub` + `expect`.
 pub fn channel(mana: u32, cost: u32) -> u32 {
-    todo!()
+    mana.checked_sub(cost).expect("the spell backfired")
 }
 
 /// A mana crystal holds a charge between 0 and 100 (inclusive).
@@ -31,7 +34,9 @@ pub fn channel(mana: u32, cost: u32) -> u32 {
 /// a message containing "overcharged".
 /// Returns the new charge.
 pub fn charge_crystal(charge: u32, extra: u32) -> u32 {
-    todo!()
+    let new = charge + extra;
+    assert!(new <= 100, "overcharged");
+    new
 }
 
 #[cfg(test)]
@@ -81,6 +86,7 @@ mod tests {
     // TODO: this test is *supposed* to panic. Tell the test harness so,
     //       and make sure it only accepts the "overcharged" panic.
     #[test]
+    #[should_panic(expected = "overcharged")]
     fn overcharged_crystal_explodes() {
         charge_crystal(90, 20);
     }

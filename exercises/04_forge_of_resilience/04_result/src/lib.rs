@@ -9,7 +9,11 @@
 /// - Enough mana → `Ok(remaining mana)`
 /// - Too little  → `Err("Not enough mana: need {cost}, have {mana}")`
 pub fn cast(mana: u32, cost: u32) -> Result<u32, String> {
-    todo!()
+    if mana >= cost {
+        Ok(mana - cost)
+    } else {
+        Err(format!("Not enough mana: need {cost}, have {mana}"))
+    }
 }
 
 /// Parse the mana value a player typed, e.g. `" 42\n"` → `Ok(42)`.
@@ -17,27 +21,41 @@ pub fn cast(mana: u32, cost: u32) -> Result<u32, String> {
 /// Anything that is not a valid `u32` → `Err("'{input}' is not a mana amount")`
 /// where `{input}` is the *trimmed* input.
 pub fn parse_mana(input: &str) -> Result<u32, String> {
-    todo!()
+    match input.trim().parse() {
+        Ok(v) => return Ok(v),
+        Err(..) => Err(format!("'{input}' is not a mana amount")),
+    }
 }
 
 /// Potions from the alchemist:
 ///   "healing" → Ok(30), "mana" → Ok(50), anything else → Err("Unknown potion: {name}")
 pub fn potion_strength(name: &str) -> Result<u32, String> {
-    todo!()
+    match name {
+        "healing" => Ok(30),
+        "mana" => Ok(50),
+        _ => Err(format!("Unknown potion: {name}")),
+    }
 }
 
 /// Cast a chain of spells, one after the other, starting with `mana`.
 /// Stop at the FIRST spell that fails and return that error.
 /// If all succeed, return the mana that is left.
 pub fn cast_chain(mana: u32, costs: &[u32]) -> Result<u32, String> {
-    todo!()
+    let mut rm = mana;
+    for &c in costs {
+        match cast(rm, c) {
+            Ok(left) => rm = left,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(rm)
 }
 
 /// Try to drink a potion; a failed attempt simply restores nothing.
 /// Return the mana afterwards (no cap in this quest).
 /// Hint: `unwrap_or` is the polite cousin of `unwrap`.
 pub fn drink_or_nothing(mana: u32, potion: &str) -> u32 {
-    todo!()
+    potion_strength(potion).unwrap_or(0) + mana
 }
 
 #[cfg(test)]
@@ -52,21 +70,33 @@ mod tests {
 
     #[test]
     fn casting_without_enough_mana() {
-        assert_eq!(cast(10, 30), Err("Not enough mana: need 30, have 10".to_string()));
+        assert_eq!(
+            cast(10, 30),
+            Err("Not enough mana: need 30, have 10".to_string())
+        );
     }
 
     #[test]
     fn parsing_mana() {
         assert_eq!(parse_mana(" 42\n"), Ok(42));
-        assert_eq!(parse_mana("lots"), Err("'lots' is not a mana amount".to_string()));
-        assert_eq!(parse_mana("-5"), Err("'-5' is not a mana amount".to_string()));
+        assert_eq!(
+            parse_mana("lots"),
+            Err("'lots' is not a mana amount".to_string())
+        );
+        assert_eq!(
+            parse_mana("-5"),
+            Err("'-5' is not a mana amount".to_string())
+        );
     }
 
     #[test]
     fn potions() {
         assert_eq!(potion_strength("healing"), Ok(30));
         assert_eq!(potion_strength("mana"), Ok(50));
-        assert_eq!(potion_strength("glitter"), Err("Unknown potion: glitter".to_string()));
+        assert_eq!(
+            potion_strength("glitter"),
+            Err("Unknown potion: glitter".to_string())
+        );
     }
 
     #[test]

@@ -6,41 +6,50 @@
 /// A fresh apprentice's spellbook: exactly `["Fireball", "Frostbolt"]`, in that order.
 /// (Use the `vec!` macro.)
 pub fn new_spellbook() -> Vec<String> {
-    todo!()
+    vec!["Fireball".to_string(), "Frostbolt".to_string()]
 }
 
 /// Add `spell` to the end of the book — unless the book already contains it.
 /// A mage never writes the same spell twice.
 pub fn learn(book: &mut Vec<String>, spell: &str) {
-    todo!()
+    let s = spell.to_string();
+    if !book.contains(&s) {
+        book.push(s);
+    }
 }
 
 /// Remove `spell` from the book. Returns `true` if it was there, `false` otherwise.
 /// The order of the remaining spells must be preserved.
 pub fn forget(book: &mut Vec<String>, spell: &str) -> bool {
-    todo!()
+    let s = spell.to_string();
+    let found = book.contains(&s);
+    if found {
+        let index = book.iter().position(|r| r == &s).unwrap();
+        book.remove(index);
+    };
+    found
 }
 
 /// The spell on page `page` (0-based), or `None` if the book is too short.
 /// Must never panic!
 pub fn page(book: &[String], page: usize) -> Option<&String> {
-    todo!()
+    book.get(page)
 }
 
 /// Tear out the *last* page and return the spell written on it.
 /// An empty book gives `None`.
 pub fn tear_last_page(book: &mut Vec<String>) -> Option<String> {
-    todo!()
+    book.pop()
 }
 
 /// The total mana cost of casting every spell in `costs`.
 pub fn total_cost(costs: &[u32]) -> u32 {
-    todo!()
+    costs.iter().sum()
 }
 
 /// The highest power in `powers`, or `None` for an empty slice.
 pub fn strongest(powers: &[u32]) -> Option<u32> {
-    todo!()
+    powers.iter().max().copied()
 }
 
 #[cfg(test)]
@@ -83,7 +92,11 @@ mod tests {
     fn pages_are_looked_up_safely() {
         let book = new_spellbook();
         assert_eq!(page(&book, 1), Some(&"Frostbolt".to_string()));
-        assert_eq!(page(&book, 99), None, "🔥 page 99 does not exist — don't panic!");
+        assert_eq!(
+            page(&book, 99),
+            None,
+            "🔥 page 99 does not exist — don't panic!"
+        );
     }
 
     #[test]
