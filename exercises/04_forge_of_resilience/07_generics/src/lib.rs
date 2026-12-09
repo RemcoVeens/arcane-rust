@@ -6,13 +6,23 @@
 
 /// The largest item in the slice, or `None` if it is empty.
 /// Works for mana (`u32`), damage multipliers (`f64`), runes (`char`)…
-pub fn strongest<T>(items: &[T]) -> Option<T> {
-    todo!()
+pub fn strongest<T: PartialOrd + Copy>(items: &[T]) -> Option<T> {
+    let mut best = *items.first()?;
+    for &item in items {
+        if item > best {
+            best = item;
+        }
+    }
+    Some(best)
 }
 
 /// A copy of `item`, `n` times: `echo(&"ignis", 3)` → `["ignis", "ignis", "ignis"]`.
-pub fn echo<T>(item: &T, n: usize) -> Vec<T> {
-    todo!()
+pub fn echo<T: Clone>(item: &T, n: usize) -> Vec<T> {
+    let mut res = Vec::new();
+    for _ in 0..n {
+        res.push(item.clone());
+    }
+    res
 }
 
 /// A pouch that can hold any kind of thing — gems, scrolls, spells.
@@ -25,32 +35,32 @@ pub struct Pouch<T> {
 impl<T> Pouch<T> {
     /// An empty pouch.
     pub fn new() -> Self {
-        todo!()
+        Pouch { items: Vec::new() }
     }
 
     /// Put an item in the pouch.
     pub fn stash(&mut self, item: T) {
-        todo!()
+        self.items.push(item);
     }
 
     /// Take the most recently stashed item out.
     pub fn take(&mut self) -> Option<T> {
-        todo!()
+        self.items.pop()
     }
 
     /// Look at the most recently stashed item without taking it.
     pub fn peek(&self) -> Option<&T> {
-        todo!()
+        self.items.last()
     }
 
     /// How many items are in the pouch?
     pub fn len(&self) -> usize {
-        todo!()
+        self.items.iter().count()
     }
 
     /// Is the pouch empty?
     pub fn is_empty(&self) -> bool {
-        todo!()
+        self.items.is_empty()
     }
 }
 
@@ -64,13 +74,24 @@ pub struct Duel<T> {
 impl<T> Duel<T> {
     /// Swap sides: the left contender goes right and vice versa.
     pub fn swap(self) -> Duel<T> {
-        todo!()
+        Duel {
+            left: self.right,
+            right: self.left,
+        }
     }
 }
 
 // TODO: add a SECOND impl block that only exists when `T` can be compared,
 //       with a method `pub fn winner(&self) -> &T` returning the larger side
 //       (the left side wins ties).
+impl<T: PartialOrd> Duel<T> {
+    pub fn winner(&self) -> &T {
+        if self.right > self.left {
+            return &self.right;
+        }
+        &self.left
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -87,7 +108,10 @@ mod tests {
     #[test]
     fn echoing_anything() {
         assert_eq!(echo(&"ignis", 3), vec!["ignis", "ignis", "ignis"]);
-        assert_eq!(echo(&String::from("ᚱ"), 2), vec!["ᚱ".to_string(), "ᚱ".to_string()]);
+        assert_eq!(
+            echo(&String::from("ᚱ"), 2),
+            vec!["ᚱ".to_string(), "ᚱ".to_string()]
+        );
         assert!(echo(&7, 0).is_empty());
     }
 
@@ -114,14 +138,37 @@ mod tests {
 
     #[test]
     fn swapping_sides() {
-        let duel = Duel { left: "Tiberius", right: "Goblin" };
-        assert_eq!(duel.swap(), Duel { left: "Goblin", right: "Tiberius" });
+        let duel = Duel {
+            left: "Tiberius",
+            right: "Goblin",
+        };
+        assert_eq!(
+            duel.swap(),
+            Duel {
+                left: "Goblin",
+                right: "Tiberius"
+            }
+        );
     }
 
     #[test]
     fn the_stronger_side_wins() {
-        assert_eq!(*Duel { left: 45, right: 60 }.winner(), 60);
-        assert_eq!(*Duel { left: 2.5, right: 1.0 }.winner(), 2.5);
+        assert_eq!(
+            *Duel {
+                left: 45,
+                right: 60
+            }
+            .winner(),
+            60
+        );
+        assert_eq!(
+            *Duel {
+                left: 2.5,
+                right: 1.0
+            }
+            .winner(),
+            2.5
+        );
         assert_eq!(*Duel { left: 7, right: 7 }.winner(), 7);
     }
 }

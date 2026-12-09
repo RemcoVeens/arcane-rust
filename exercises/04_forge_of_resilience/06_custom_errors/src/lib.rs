@@ -21,17 +21,31 @@ impl fmt::Display for SpellError {
     ///   NotEnoughMana { needed: 90, available: 10 } → "not enough mana: need 90, have 10"
     ///   BadNumber(e)                           → "bad number: {e}"
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        todo!()
+        match self {
+            SpellError::UnknownSpell(s) => write!(f, "unknown spell '{s}'"),
+            SpellError::NotEnoughMana { needed, available } => {
+                write!(f, "not enough mana: need {needed}, have {available}")
+            }
+            SpellError::BadNumber(e) => write!(f, "bad number: {e}"),
+        }
     }
 }
 
 // TODO: make `SpellError` a proper `std::error::Error`.
 //       Bonus (tested!): `BadNumber` should report its inner error as `source()`.
+impl std::error::Error for SpellError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            SpellError::BadNumber(e) => Some(e),
+            _ => None,
+        }
+    }
+}
 
 impl From<ParseIntError> for SpellError {
     /// Lets `?` turn a `ParseIntError` into a `SpellError::BadNumber` automatically.
     fn from(err: ParseIntError) -> Self {
-        todo!()
+        SpellError::BadNumber(err)
     }
 }
 
@@ -49,13 +63,23 @@ pub fn spell_cost(spell: &str) -> Option<u32> {
 
 /// Parse a (trimmed) mana amount. Use `?` — your `From` impl does the conversion.
 pub fn parse_mana(input: &str) -> Result<u32, SpellError> {
-    todo!()
+    Ok(input.trim().parse()?)
 }
 
 /// Cast `spell` with the mana the player typed. Returns the remaining mana.
 /// Check in this order: mana parses → spell is known → enough mana.
 pub fn cast(spell: &str, mana_input: &str) -> Result<u32, SpellError> {
-    todo!()
+    let mana = parse_mana(mana_input)?;
+    let Some(cost) = spell_cost(spell) else {
+        return Err(SpellError::UnknownSpell(spell.to_string()));
+    };
+    if cost > mana {
+        return Err(SpellError::NotEnoughMana {
+            needed: cost,
+            available: mana,
+        });
+    }
+    Ok(mana - cost)
 }
 
 #[cfg(test)]
@@ -78,7 +102,13 @@ mod tests {
     #[test]
     fn not_enough_mana() {
         let err = cast("Meteor", "10").unwrap_err();
-        assert_eq!(err, SpellError::NotEnoughMana { needed: 90, available: 10 });
+        assert_eq!(
+            err,
+            SpellError::NotEnoughMana {
+                needed: 90,
+                available: 10
+            }
+        );
         assert_eq!(err.to_string(), "not enough mana: need 90, have 10");
     }
 
@@ -105,7 +135,10 @@ mod tests {
     #[test]
     fn bad_numbers_keep_their_source() {
         let err = parse_mana("lots").unwrap_err();
-        assert!(err.source().is_some(), "🔗 BadNumber should expose the ParseIntError as source()");
+        assert!(
+            err.source().is_some(),
+            "🔗 BadNumber should expose the ParseIntError as source()"
+        );
         let err = SpellError::UnknownSpell("Pizza".to_string());
         assert!(err.source().is_none());
     }

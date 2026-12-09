@@ -18,22 +18,42 @@ pub trait Enchantment {
 }
 
 pub struct Fireball;
+// TODO: impl Enchantment for Fireball   → name "Fireball", power 45, default describe
+impl Enchantment for Fireball {
+    fn name(&self) -> String {
+        "Fireball".to_string()
+    }
+    fn power(&self) -> u32 {
+        45
+    }
+}
 
 pub struct Frostbolt {
     /// Extra power from a colder winter.
     pub chill: u32,
 }
+// TODO: impl Enchantment for Frostbolt  → name "Frostbolt", power 35 + chill, default describe
+impl Enchantment for Frostbolt {
+    fn name(&self) -> String {
+        "Frostbolt".to_string()
+    }
+    fn power(&self) -> u32 {
+        35 + self.chill
+    }
+}
 
 // TODO: derive what the tests need: they print, compare and copy runes.
+#[derive(Debug, PartialEq, PartialOrd, Clone)]
 pub struct Rune {
     pub glyph: char,
     pub strength: u32,
 }
 
-// TODO: impl Enchantment for Fireball   → name "Fireball", power 45, default describe
-// TODO: impl Enchantment for Frostbolt  → name "Frostbolt", power 35 + chill, default describe
 // TODO: impl Enchantment for Rune       → name "Rune {glyph}", power strength × 10,
 //       and OVERRIDE describe: "{glyph} glows with {power} power"
+impl Enchantment for Rune {
+    fn name(&self) -> String {}
+}
 
 // TODO: impl fmt::Display for Rune so that `Rune { glyph: 'ᚱ', strength: 3 }`
 //       prints as `[ᚱ:3]`
@@ -74,14 +94,20 @@ mod tests {
 
     #[test]
     fn runes_override_the_description() {
-        let rune = Rune { glyph: 'ᚱ', strength: 3 };
+        let rune = Rune {
+            glyph: 'ᚱ',
+            strength: 3,
+        };
         assert_eq!(rune.name(), "Rune ᚱ");
         assert_eq!(rune.describe(), "ᚱ glows with 30 power");
     }
 
     #[test]
     fn derived_traits_on_runes() {
-        let rune = Rune { glyph: 'ᚠ', strength: 2 };
+        let rune = Rune {
+            glyph: 'ᚠ',
+            strength: 2,
+        };
         let copy = rune; // Copy: `rune` is still usable below
         assert_eq!(rune, copy, "PartialEq lets us compare runes");
         assert_eq!(format!("{rune:?}"), "Rune { glyph: 'ᚠ', strength: 2 }");
@@ -89,29 +115,64 @@ mod tests {
 
     #[test]
     fn runes_display_nicely() {
-        assert_eq!(Rune { glyph: 'ᚱ', strength: 3 }.to_string(), "[ᚱ:3]");
+        assert_eq!(
+            Rune {
+                glyph: 'ᚱ',
+                strength: 3
+            }
+            .to_string(),
+            "[ᚱ:3]"
+        );
     }
 
     #[test]
     fn announcing_anything() {
         assert_eq!(announce(&Fireball), "✨ Fireball (45 power)");
-        assert_eq!(announce(&Rune { glyph: 'ᚦ', strength: 1 }), "✨ ᚦ glows with 10 power");
+        assert_eq!(
+            announce(&Rune {
+                glyph: 'ᚦ',
+                strength: 1
+            }),
+            "✨ ᚦ glows with 10 power"
+        );
     }
 
     #[test]
     fn summing_power() {
         let runes = [
-            Rune { glyph: 'ᚠ', strength: 1 },
-            Rune { glyph: 'ᚢ', strength: 2 },
+            Rune {
+                glyph: 'ᚠ',
+                strength: 1,
+            },
+            Rune {
+                glyph: 'ᚢ',
+                strength: 2,
+            },
         ];
         assert_eq!(total_power(&runes), 30);
-        assert_eq!(total_power(&[Frostbolt { chill: 0 }, Frostbolt { chill: 10 }]), 80);
+        assert_eq!(
+            total_power(&[Frostbolt { chill: 0 }, Frostbolt { chill: 10 }]),
+            80
+        );
     }
 
     #[test]
     fn comparing_different_schools() {
         assert_eq!(mightier(&Fireball, &Frostbolt { chill: 20 }), "Frostbolt");
-        assert_eq!(mightier(&Rune { glyph: 'ᚱ', strength: 9 }, &Fireball), "Rune ᚱ");
-        assert_eq!(mightier(&Fireball, &Frostbolt { chill: 10 }), "Fireball", "ties go to `a`");
+        assert_eq!(
+            mightier(
+                &Rune {
+                    glyph: 'ᚱ',
+                    strength: 9
+                },
+                &Fireball
+            ),
+            "Rune ᚱ"
+        );
+        assert_eq!(
+            mightier(&Fireball, &Frostbolt { chill: 10 }),
+            "Fireball",
+            "ties go to `a`"
+        );
     }
 }
