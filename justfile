@@ -3,6 +3,10 @@
 default:
     @just --list
 
+# install the needed crates
+install:
+    cargo install --locked workshop-runner mdbook cargo-watch
+
 # Check your current quest; open the next one when it passes
 quest:
     wr
@@ -48,10 +52,13 @@ edit:
     dir="exercises/$current"
     files=("$dir/src/lib.rs")
     [ -d "$dir/tests" ] && files+=("$dir"/tests/*.rs)
-    [ -f "book/src/$current.md" ]
     # [ -f "book/src/$current.md" ] && files+=("book/src/$current.md")
     echo "⚔️  Opening $current"
-    zed . "${files[@]}"
+    if command -v zeditor >/dev/null; then editor=zeditor
+    elif command -v zed >/dev/null; then editor=zed
+    else echo "Zed not found (tried 'zeditor' and 'zed')."; exit 1
+    fi
+    "$editor" . "${files[@]}"
 
 # Play the project of the chapter you're currently in (based on wr progress)
 play-current:
