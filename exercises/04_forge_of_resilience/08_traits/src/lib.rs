@@ -13,7 +13,7 @@ pub trait Enchantment {
 
     /// Default description: `"{name} ({power} power)"`, e.g. `"Fireball (45 power)"`.
     fn describe(&self) -> String {
-        todo!()
+        format!("{} ({} power)", self.name(), self.power())
     }
 }
 
@@ -43,7 +43,7 @@ impl Enchantment for Frostbolt {
 }
 
 // TODO: derive what the tests need: they print, compare and copy runes.
-#[derive(Debug, PartialEq, PartialOrd, Clone)]
+#[derive(Debug, PartialEq, PartialOrd, Clone, Copy)]
 pub struct Rune {
     pub glyph: char,
     pub strength: u32,
@@ -52,26 +52,46 @@ pub struct Rune {
 // TODO: impl Enchantment for Rune       → name "Rune {glyph}", power strength × 10,
 //       and OVERRIDE describe: "{glyph} glows with {power} power"
 impl Enchantment for Rune {
-    fn name(&self) -> String {}
+    fn name(&self) -> String {
+        format!("Rune {}", self.glyph)
+    }
+    fn power(&self) -> u32 {
+        self.strength * 10
+    }
+    fn describe(&self) -> String {
+        format!("{} glows with {} power", self.glyph, self.power())
+    }
 }
 
 // TODO: impl fmt::Display for Rune so that `Rune { glyph: 'ᚱ', strength: 3 }`
 //       prints as `[ᚱ:3]`
+impl fmt::Display for Rune {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "[{}:{}]", self.glyph, self.strength)
+    }
+}
 
 /// Announce any enchantment: `"✨ " + describe()`.
 pub fn announce(e: &impl Enchantment) -> String {
-    todo!()
+    format!("✨ {}", e.describe())
 }
 
 /// The total power of a slice of enchantments of the *same* type.
 pub fn total_power<T: Enchantment>(items: &[T]) -> u32 {
-    todo!()
+    let mut total = 0;
+    for item in items {
+        total += item.power()
+    }
+    total
 }
 
 /// The name of the mightier of two enchantments, which may be of *different*
 /// types. On a tie, `a` wins.
 pub fn mightier<A: Enchantment, B: Enchantment>(a: &A, b: &B) -> String {
-    todo!()
+    if b.power() > a.power() {
+        return b.name();
+    }
+    a.name()
 }
 
 #[cfg(test)]

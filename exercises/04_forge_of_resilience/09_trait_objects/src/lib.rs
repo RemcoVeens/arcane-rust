@@ -43,16 +43,16 @@ pub struct Wraith {
 
 impl Creature for Wraith {
     fn name(&self) -> &str {
-        todo!()
+        "Wraith"
     }
     fn hp(&self) -> u32 {
-        todo!()
+        self.hp
     }
     fn attack(&self) -> u32 {
-        todo!()
+        12
     }
     fn take_damage(&mut self, amount: u32) {
-        todo!()
+        self.hp = self.hp.saturating_sub(amount.saturating_div(2))
     }
 }
 
@@ -64,42 +64,67 @@ pub struct Dragon {
 
 impl Creature for Dragon {
     fn name(&self) -> &str {
-        todo!()
+        "Dragon"
     }
     fn hp(&self) -> u32 {
-        todo!()
+        self.hp
     }
     fn attack(&self) -> u32 {
-        todo!()
+        if self.hp < 100 {
+            return 40;
+        }
+        20
     }
     fn take_damage(&mut self, amount: u32) {
-        todo!()
+        self.hp = self.hp.saturating_sub(amount)
     }
 }
 
 /// The horde, in this order: Goblin (30 hp), Wraith (40 hp), Dragon (200 hp).
 pub fn spawn_horde() -> Vec<Box<dyn Creature>> {
-    todo!()
+    vec![
+        Box::new(Goblin { hp: 30 }),
+        Box::new(Wraith { hp: 40 }),
+        Box::new(Dragon { hp: 200 }),
+    ]
 }
 
 /// `"Goblin (30 hp)"`, or `"Goblin (defeated)"` once it has 0 hp.
 pub fn describe(creature: &dyn Creature) -> String {
-    todo!()
+    let mut hp = "defeated".to_string();
+    if creature.is_alive() {
+        hp = format!("{} hp", creature.hp())
+    }
+    format!("{} ({})", creature.name(), hp)
 }
 
 /// The total attack of every creature that is still alive.
 pub fn total_threat(horde: &[Box<dyn Creature>]) -> u32 {
-    todo!()
+    let mut total = 0u32;
+    for creature in horde {
+        if creature.is_alive() {
+            total = total.saturating_add(creature.attack())
+        }
+    }
+    total
 }
 
 /// A fireball hits every creature in the horde for `damage`.
 pub fn fireball_all(horde: &mut [Box<dyn Creature>], damage: u32) {
-    todo!()
+    for creature in horde {
+        creature.take_damage(damage);
+    }
 }
 
 /// The names of the creatures that are still alive, in horde order.
 pub fn survivors(horde: &[Box<dyn Creature>]) -> Vec<String> {
-    todo!()
+    let mut res = vec![];
+    for c in horde {
+        if c.is_alive() {
+            res.push(c.name().to_string());
+        }
+    }
+    res
 }
 
 #[cfg(test)]

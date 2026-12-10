@@ -49,7 +49,13 @@ pub struct Spell {
 
 impl Spell {
     pub fn new(name: &str, cost: u32, power: u32, level: u32, element: Element) -> Self {
-        Spell { name: name.to_string(), cost, power, level, element }
+        Spell {
+            name: name.to_string(),
+            cost,
+            power,
+            level,
+            element,
+        }
     }
 }
 
@@ -74,7 +80,12 @@ pub struct Mage {
 
 impl Mage {
     pub fn new(name: &str, level: u32) -> Self {
-        Mage { name: name.to_string(), level, hp: MAX_HP, mana: MAX_MANA }
+        Mage {
+            name: name.to_string(),
+            level,
+            hp: MAX_HP,
+            mana: MAX_MANA,
+        }
     }
 
     /// Restore hp, never above `MAX_HP`.
@@ -91,7 +102,10 @@ impl Mage {
 #[derive(Debug, PartialEq)]
 pub enum Command {
     /// `target` is a 0-based index into the enemy list.
-    Cast { spell: String, target: usize },
+    Cast {
+        spell: String,
+        target: usize,
+    },
     Drink(String),
     Status,
     Help,
@@ -122,9 +136,15 @@ pub fn parse_command(input: &str) -> Option<Command> {
                     if after.is_empty() {
                         return None;
                     }
-                    Some(Command::Cast { spell: after.to_string(), target })
+                    Some(Command::Cast {
+                        spell: after.to_string(),
+                        target,
+                    })
                 }
-                Err(_) => Some(Command::Cast { spell: rest.to_string(), target: 0 }),
+                Err(_) => Some(Command::Cast {
+                    spell: rest.to_string(),
+                    target: 0,
+                }),
             }
         }
         "drink" if !rest.is_empty() => Some(Command::Drink(rest.to_string())),
@@ -166,7 +186,7 @@ pub trait Creature {
 
     /// A creature is alive while it has more than 0 hp.
     fn is_alive(&self) -> bool {
-        todo!()
+        self.hp() > 0
     }
 }
 
@@ -192,7 +212,7 @@ impl Creature for Goblin {
         5
     }
     fn take_damage(&mut self, amount: u32) {
-        self.hp = self.hp.saturating_sub(amount);
+        self.hp = self.hp.saturating_sub(amount)
     }
 }
 
@@ -209,18 +229,24 @@ impl IceWraith {
 
 impl Creature for IceWraith {
     fn name(&self) -> &str {
-        todo!()
+        "Ice Wraith"
     }
     fn hp(&self) -> u32 {
-        todo!()
+        self.hp
     }
     fn attack_power(&self) -> u32 {
-        todo!()
+        8
     }
     fn take_damage(&mut self, amount: u32) {
-        todo!()
+        self.hp = self.hp.saturating_sub(amount)
     }
     // TODO: override `weakness` and `resistance`
+    fn resistance(&self) -> Option<Element> {
+        Some(Element::Ice)
+    }
+    fn weakness(&self) -> Option<Element> {
+        Some(Element::Fire)
+    }
 }
 
 /// "Dragon": 150 hp, attacks for 12, weak to Ice, resists Fire.
@@ -235,13 +261,40 @@ impl Dragon {
 }
 
 // TODO: impl Creature for Dragon (all of it this time!)
+impl Creature for Dragon {
+    fn name(&self) -> &str {
+        "Dragon"
+    }
+    fn hp(&self) -> u32 {
+        self.hp
+    }
+    fn attack_power(&self) -> u32 {
+        12
+    }
+    fn take_damage(&mut self, amount: u32) {
+        self.hp = self.hp.saturating_sub(amount)
+    }
+    fn resistance(&self) -> Option<Element> {
+        Some(Element::Fire)
+    }
+    fn weakness(&self) -> Option<Element> {
+        Some(Element::Ice)
+    }
+}
 
 /// Hit `target` with a spell of `power` and `element`.
 ///
 /// The damage is doubled against the target's weakness, halved (rounded down)
 /// against its resistance, unchanged otherwise. Apply it and return it.
 pub fn strike(target: &mut dyn Creature, power: u32, element: Element) -> u32 {
-    todo!()
+    let mut damage = power;
+    if target.weakness() == Some(element) {
+        damage *= 2;
+    } else if target.resistance() == Some(element) {
+        damage /= 2
+    }
+    target.take_damage(damage);
+    damage
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -253,8 +306,14 @@ pub fn strike(target: &mut dyn Creature, power: u32, element: Element) -> u32 {
 pub enum CastError {
     UnknownSpell(String),
     AlreadyKnown(String),
-    LevelTooLow { needed: u32, have: u32 },
-    NotEnoughMana { needed: u32, have: u32 },
+    LevelTooLow {
+        needed: u32,
+        have: u32,
+    },
+    NotEnoughMana {
+        needed: u32,
+        have: u32,
+    },
     /// The 0-based index of a target that doesn't exist or is already defeated.
     InvalidTarget(usize),
     OutOfItem(String),
@@ -269,7 +328,9 @@ pub struct Spellbook {
 impl Spellbook {
     /// A spellbook with the `starter_spells`.
     pub fn new() -> Self {
-        Spellbook { spells: starter_spells() }
+        Spellbook {
+            spells: starter_spells(),
+        }
     }
 
     /// The spell names, in order.
@@ -283,13 +344,25 @@ impl Spellbook {
 
     /// Find a spell by name, ignoring upper/lower case.
     pub fn find(&self, name: &str) -> Option<&Spell> {
-        todo!()
+        let my_spell = name.to_lowercase();
+        for spell in &self.spells {
+            if spell.name.to_lowercase() == my_spell {
+                return Some(&spell);
+            }
+        }
+        None
     }
 
     /// Add a spell to the end of the book.
     /// A spell with the same name (ignoring case) → `Err(AlreadyKnown(<name of the new spell>))`.
     pub fn learn(&mut self, spell: Spell) -> Result<(), CastError> {
-        todo!()
+        for known_spell in &self.spells {
+            if known_spell.name.to_lowercase() == spell.name.to_lowercase() {
+                return Err(CastError::AlreadyKnown(spell.name));
+            }
+        }
+        self.spells.push(spell);
+        Ok(())
     }
 }
 
@@ -299,23 +372,37 @@ pub struct Inventory {
 
 impl Inventory {
     pub fn new() -> Self {
-        Inventory { items: HashMap::new() }
+        Inventory {
+            items: HashMap::new(),
+        }
     }
 
     /// Add `qty` of `item` (stacking with what you already have).
     pub fn add(&mut self, item: &str, qty: u32) {
-        todo!()
+        self.items
+            .entry(item.to_string())
+            .and_modify(|e| *e += qty)
+            .or_insert(qty);
     }
 
     /// How many of `item` you carry (0 if none).
     pub fn count(&self, item: &str) -> u32 {
-        todo!()
+        *self.items.get(&item.to_string()).unwrap_or(&0u32)
     }
 
     /// Use up one `item`; it disappears from the map when the last one is used.
     /// None left → `Err(OutOfItem(item))`.
     pub fn take(&mut self, item: &str) -> Result<(), CastError> {
-        todo!()
+        if *self.items.get(&item.to_string()).unwrap_or(&0) == 0 {
+            return Err(CastError::OutOfItem(item.to_string()));
+        }
+        self.items.entry(item.to_string()).and_modify(|e| {
+            *e -= 1;
+        });
+        if self.items.get(&item.to_string()) == Some(&0) {
+            self.items.remove(&item.to_string());
+        }
+        Ok(())
     }
 
     /// "health potion ×1, mana potion ×2" — sorted by name, for the status screen.
@@ -344,7 +431,20 @@ impl fmt::Display for CastError {
     ///   NotDrinkable(s)            → "You can't drink {s}"
     ///   UnknownCommand(s)          → "Unknown command '{s}' (type 'help')"
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        todo!()
+        match self {
+            CastError::UnknownSpell(s) => write!(f, "Unknown spell '{s}'"),
+            CastError::AlreadyKnown(s) => write!(f, "You already know {s}"),
+            CastError::LevelTooLow { needed, have } => {
+                write!(f, "Requires level {needed}, you are level {have}")
+            }
+            CastError::NotEnoughMana { needed, have } => {
+                write!(f, "Not enough mana: need {needed}, have {have}")
+            }
+            CastError::InvalidTarget(i) => write!(f, "There is no living enemy #{}", i + 1),
+            CastError::OutOfItem(s) => write!(f, "You have no {s} left"),
+            CastError::NotDrinkable(s) => write!(f, "You can't drink {s}"),
+            Self::UnknownCommand(s) => write!(f, "Unknown command '{s}' (type 'help')"),
+        }
     }
 }
 
@@ -369,24 +469,43 @@ impl Battle {
         let mut inventory = Inventory::new();
         inventory.add("mana potion", 2);
         inventory.add("health potion", 1);
-        Battle { mage: Mage::new("Tiberius", 7), spellbook: Spellbook::new(), inventory, enemies }
+        Battle {
+            mage: Mage::new("Tiberius", 7),
+            spellbook: Spellbook::new(),
+            inventory,
+            enemies,
+        }
     }
 
     /// The standard encounter: a Goblin, an Ice Wraith and a Dragon.
     pub fn standard() -> Self {
-        Battle::new(vec![Box::new(Goblin::new()), Box::new(IceWraith::new()), Box::new(Dragon::new())])
+        Battle::new(vec![
+            Box::new(Goblin::new()),
+            Box::new(IceWraith::new()),
+            Box::new(Dragon::new()),
+        ])
     }
 
     /// The battlefield as text.
     pub fn status(&self) -> String {
         let mut out = format!(
             "{} — Lv {} | ♥ {}/{} | ✦ {}/{}\nBag: {}\nEnemies:",
-            self.mage.name, self.mage.level, self.mage.hp, MAX_HP, self.mage.mana, MAX_MANA,
+            self.mage.name,
+            self.mage.level,
+            self.mage.hp,
+            MAX_HP,
+            self.mage.mana,
+            MAX_MANA,
             self.inventory.listing()
         );
         for (i, enemy) in self.enemies.iter().enumerate() {
             if enemy.is_alive() {
-                out.push_str(&format!("\n  {}. {} (♥ {})", i + 1, enemy.name(), enemy.hp()));
+                out.push_str(&format!(
+                    "\n  {}. {} (♥ {})",
+                    i + 1,
+                    enemy.name(),
+                    enemy.hp()
+                ));
             } else {
                 out.push_str(&format!("\n  {}. {} (defeated)", i + 1, enemy.name()));
             }
@@ -406,7 +525,42 @@ impl Battle {
     /// On success return a message naming the spell, e.g.
     /// "Tiberius casts Fireball on Goblin for 45 damage!"
     pub fn cast(&mut self, spell_name: &str, target: usize) -> Result<String, CastError> {
-        todo!()
+        let Some(spell) = self.spellbook.find(spell_name) else {
+            return Err(CastError::UnknownSpell(spell_name.to_string()));
+        };
+
+        if self.mage.level < spell.level {
+            return Err(CastError::LevelTooLow {
+                needed: spell.level,
+                have: self.mage.level,
+            });
+        }
+        if self.mage.mana < spell.cost {
+            return Err(CastError::NotEnoughMana {
+                needed: spell.cost,
+                have: self.mage.mana,
+            });
+        }
+        if spell.element == Element::Holy {
+            self.mage.hp = self.mage.hp.saturating_add(HEAL_AMOUNT).min(MAX_HP);
+            self.mage.mana = self.mage.mana.saturating_sub(spell.cost);
+            return Ok(format!("Healing {}", self.mage.name));
+        } else {
+            if let Some(tar) = self.enemies.get_mut(target) {
+                if tar.is_alive() {
+                    let damage = strike(tar.as_mut(), spell.power, spell.element);
+                    self.mage.mana -= spell.cost;
+                    return Ok(format!(
+                        "{} casts {} on {} for {} damage!",
+                        self.mage.name,
+                        spell.name,
+                        tar.name(),
+                        damage
+                    ));
+                }
+            }
+        }
+        Err(CastError::InvalidTarget(target))
     }
 
     /// Drink a potion from the inventory:
@@ -415,19 +569,51 @@ impl Battle {
     ///   anything else   → `NotDrinkable(item)` (checked first)
     /// Missing potion → the `OutOfItem` error from `Inventory::take` (use `?`).
     pub fn drink(&mut self, item: &str) -> Result<String, CastError> {
-        todo!()
+        match item {
+            "mana potion" => {
+                self.inventory.take(item)?;
+                self.mage.restore_mana(MANA_POTION);
+                Ok(String::from("resored some mana"))
+            }
+            "health potion" => {
+                self.inventory.take(item)?;
+                self.mage.heal(HEALTH_POTION);
+                Ok(String::from("resored some health"))
+            }
+            _ => Err(CastError::NotDrinkable(item.to_string())),
+        }
     }
 
     /// Every *living* enemy attacks the mage once (hp never below 0).
     /// Returns the total damage dealt.
     pub fn enemies_turn(&mut self) -> u32 {
-        todo!()
+        let mut total = 0;
+        for e in &self.enemies {
+            if e.is_alive() {
+                total += e.attack_power();
+                self.mage.hp = self.mage.hp.saturating_sub(e.attack_power()).max(0);
+            }
+        }
+        total
     }
 
     /// `Some(Defeat)` if the mage has 0 hp, `Some(Victory)` if every enemy is
     /// defeated, `None` while the battle goes on. (Defeat is checked first.)
     pub fn outcome(&self) -> Option<Outcome> {
-        todo!()
+        if self.mage.hp == 0 {
+            return Some(Outcome::Defeat);
+        }
+        let mut one_alive = false;
+        for e in &self.enemies {
+            if e.is_alive() {
+                one_alive = true;
+                break;
+            }
+        }
+        if !one_alive {
+            return Some(Outcome::Victory);
+        }
+        None
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -443,6 +629,21 @@ impl Battle {
     ///   the damage dealt to the message.
     /// - `Status` → `self.status()`, `Help` → `HELP`, `Quit` → any farewell message.
     pub fn take_turn(&mut self, input: &str) -> Result<String, CastError> {
-        todo!()
+        let inp = parse_command(input);
+        match inp {
+            Some(Command::Cast { spell, target }) => {
+                let mut res = self.cast(&spell, target)?;
+                if self.outcome() == None {
+                    res = format!("{res}\n the enemies strike back");
+                    self.enemies_turn();
+                }
+                Ok(res)
+            }
+            Some(Command::Drink(p)) => self.drink(&p),
+            Some(Command::Status) => Ok(self.status()),
+            Some(Command::Help) => Ok(String::from(HELP)),
+            Some(Command::Quit) => Ok(String::from("bye bye bye")),
+            _ => Err(CastError::UnknownCommand(input.trim().to_string())),
+        }
     }
 }
