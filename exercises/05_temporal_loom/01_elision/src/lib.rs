@@ -10,18 +10,18 @@
 /// An empty (or all-whitespace) incantation gives `""`.
 ///   "Ignis Maxima Totalis" → "Ignis"
 pub fn first_word(incantation: &str) -> &str {
-    todo!()
+    incantation.split_whitespace().next().unwrap_or("")
 }
 
 /// Strip all leading sigils (`'✦'`) and surrounding whitespace from a name.
 ///   "✦✦ Fireball " → "Fireball"
 pub fn strip_sigils(name: &str) -> &str {
-    todo!()
+    name.trim_start_matches('✦').trim()
 }
 
 /// Choose between two spell names: the `primary` if `prefer_primary`,
 /// otherwise the `backup`.
-pub fn choose(primary: &str, backup: &str, prefer_primary: bool) -> &str {
+pub fn choose<'a>(primary: &'a str, backup: &'a str, prefer_primary: bool) -> &'a str {
     if prefer_primary { primary } else { backup }
 }
 
@@ -34,13 +34,22 @@ pub struct Grimoire {
 impl Grimoire {
     /// The title of the grimoire.
     pub fn title(&self) -> &str {
-        todo!()
+        &self.title
     }
 
     /// The longest spell name, or `None` when the grimoire is empty.
     /// On a tie, the first one wins.
     pub fn longest_spell(&self) -> Option<&str> {
-        todo!()
+        let mut longest = "";
+        for s in &self.spells {
+            if s.len() > longest.len() {
+                longest = s
+            }
+        }
+        if longest == "" {
+            return None;
+        }
+        Some(longest)
     }
 
     /// The first spell whose name starts with `prefix`.
@@ -48,7 +57,12 @@ impl Grimoire {
     /// Note: `prefix` is a reference too — but the result borrows from
     /// `self`, and elision rule 3 already says exactly that.
     pub fn find(&self, prefix: &str) -> Option<&str> {
-        todo!()
+        for s in &self.spells {
+            if s.starts_with(prefix) {
+                return Some(s);
+            }
+        }
+        None
     }
 }
 
@@ -97,7 +111,10 @@ mod tests {
     #[test]
     fn longest_spell_in_the_grimoire() {
         assert_eq!(tiberius_grimoire().longest_spell(), Some("Arcane Blast"));
-        let empty = Grimoire { title: String::from("Blank"), spells: vec![] };
+        let empty = Grimoire {
+            title: String::from("Blank"),
+            spells: vec![],
+        };
         assert_eq!(empty.longest_spell(), None);
     }
 

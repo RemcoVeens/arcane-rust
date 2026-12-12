@@ -9,8 +9,12 @@
 /// On a tie, the first incantation wins.
 ///
 /// The returned `&str` points into one of the two inputs.
-pub fn longest_incantation(first: &str, second: &str) -> &str {
-    if second.len() > first.len() { second } else { first }
+pub fn longest_incantation<'a>(first: &'a str, second: &'a str) -> &'a str {
+    if second.len() > first.len() {
+        second
+    } else {
+        first
+    }
 }
 
 /// Mark a foe as the target of the next spell.
@@ -21,8 +25,12 @@ pub fn longest_incantation(first: &str, second: &str) -> &str {
 /// The result only ever points into `foe` (or is a literal) — never into
 /// `battle_cry`. Your annotations must say exactly that: one of the tests
 /// drops the battle cry long before it uses the result.
-pub fn mark_target(foe: &str, battle_cry: &str) -> &str {
-    if battle_cry.is_empty() { "" } else { foe.trim() }
+pub fn mark_target<'a>(foe: &'a str, battle_cry: &str) -> &'a str {
+    if battle_cry.is_empty() {
+        ""
+    } else {
+        foe.trim()
+    }
 }
 
 /// Summon the name of the Academy's champion: "Tiberius".
@@ -30,15 +38,15 @@ pub fn mark_target(foe: &str, battle_cry: &str) -> &str {
 /// This one tries to return a reference to a `String` that dies at the end
 /// of the function. No lifetime annotation can save a dangling reference —
 /// change what the function returns instead.
-pub fn summon_champion() -> &str {
+pub fn summon_champion() -> String {
     let name = String::from("Tiberius");
-    &name
+    name
 }
 
 /// The element a rune belongs to. Runes outside 1..=3 are "void".
 /// String literals live for the whole program: `&'static str`.
 ///   1 → "fire", 2 → "frost", 3 → "arcane", anything else → "void"
-pub fn rune_element(rune: u8) -> &str {
+pub fn rune_element(rune: u8) -> &'static str {
     match rune {
         1 => "fire",
         2 => "frost",
@@ -54,8 +62,15 @@ mod tests {
     #[test]
     fn the_longer_incantation_wins() {
         assert_eq!(longest_incantation("Ignis", "Ignis Maxima"), "Ignis Maxima");
-        assert_eq!(longest_incantation("Glacius Eternum", "Frost"), "Glacius Eternum");
-        assert_eq!(longest_incantation("Lux", "Nox"), "Lux", "on a tie the first one wins");
+        assert_eq!(
+            longest_incantation("Glacius Eternum", "Frost"),
+            "Glacius Eternum"
+        );
+        assert_eq!(
+            longest_incantation("Lux", "Nox"),
+            "Lux",
+            "on a tie the first one wins"
+        );
     }
 
     #[test]
