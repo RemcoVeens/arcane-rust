@@ -7,16 +7,16 @@
 
 /// Reads an ancient scroll line by line, *without copying it*.
 /// It borrows the scroll's text and remembers how far it has read.
-pub struct ScrollReader {
-    text: &str,
+pub struct ScrollReader<'a> {
+    text: &'a str,
     /// Byte position of the next unread character.
     pos: usize,
 }
 
-impl ScrollReader {
+impl<'a> ScrollReader<'a> {
     /// Start reading at the very beginning of `text`.
-    pub fn new(text: &str) -> Self {
-        todo!()
+    pub fn new(text: &'a str) -> Self {
+        ScrollReader { text, pos: 0 }
     }
 
     /// The next line of the scroll (without the trailing `'\n'`),
@@ -25,36 +25,71 @@ impl ScrollReader {
     /// ⚠️ The returned line borrows from the *scroll*, not from the reader:
     /// you must be able to hold on to a line while reading the next one.
     /// Hint: `str::find('\n')` gives the byte offset of the next newline.
-    pub fn next_line(&mut self) -> Option<&str> {
-        todo!()
+    pub fn next_line(&mut self) -> Option<&'a str> {
+        let total_len = self.text.len();
+        if self.pos >= total_len {
+            return None;
+        }
+        let end_line = match self.text[self.pos..].find('\n') {
+            Some(x) => self.pos + x,
+            None => total_len,
+        };
+        if self.pos >= end_line {
+            return None;
+        }
+        let cur_st = &self.text[self.pos..end_line];
+        self.pos = end_line + 1;
+        return Some(cur_st);
     }
 
     /// Everything that hasn't been read yet.
-    pub fn remaining(&self) -> &str {
-        todo!()
+    pub fn remaining(&self) -> &'a str {
+        let total_len = self.text.len();
+        if self.pos >= total_len {
+            return "";
+        }
+        let end_line = match self.text[self.pos..].find('\n') {
+            Some(x) => self.pos + x,
+            None => total_len,
+        };
+        if self.pos >= end_line {
+            return "";
+        }
+        let cur_st = &self.text[self.pos..];
+        return cur_st;
     }
 }
 
 /// A place in a scroll where a word of power appears.
 #[derive(Debug, PartialEq)]
-pub struct Highlight {
+pub struct Highlight<'a> {
     /// The line the word appears on (borrowed from the scroll).
-    pub line: &str,
+    pub line: &'a str,
     /// The line number, starting at 1.
     pub line_number: usize,
 }
 
 /// Find every line of `scroll` that contains `word`.
 /// The highlights borrow from `scroll` — but never from `word`.
-pub fn find_highlights(scroll: &str, word: &str) -> Vec<Highlight> {
-    todo!()
+pub fn find_highlights<'a>(scroll: &'a str, word: &str) -> Vec<Highlight<'a>> {
+    let mut found = Vec::new();
+    for (line_number, line) in scroll.lines().enumerate() {
+        if line.contains(word) {
+            found.push(Highlight {
+                line,
+                line_number: line_number + 1,
+            })
+        }
+    }
+    found
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const SCROLL: &str = "In the beginning there was mana\nAnd the mana was IGNIS\nIGNIS became fire";
+    const SCROLL: &str =
+        "In the beginning there was mana\nAnd the mana was IGNIS\nIGNIS became fire";
 
     #[test]
     fn reading_line_by_line() {
@@ -102,8 +137,14 @@ mod tests {
         assert_eq!(
             highlights,
             vec![
-                Highlight { line: "And the mana was IGNIS", line_number: 2 },
-                Highlight { line: "IGNIS became fire", line_number: 3 },
+                Highlight {
+                    line: "And the mana was IGNIS",
+                    line_number: 2
+                },
+                Highlight {
+                    line: "IGNIS became fire",
+                    line_number: 3
+                },
             ]
         );
         assert!(find_highlights(SCROLL, "GLACIUS").is_empty());

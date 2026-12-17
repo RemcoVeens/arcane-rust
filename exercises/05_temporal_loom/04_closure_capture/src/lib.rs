@@ -8,7 +8,7 @@
 
 /// Channel a ritual `n` times.
 /// The ritual is allowed to change the world around it (e.g. a counter).
-pub fn channel<F: Fn()>(n: u32, ritual: F) {
+pub fn channel<F: FnMut()>(n: u32, mut ritual: F) {
     for _ in 0..n {
         ritual();
     }
@@ -16,13 +16,13 @@ pub fn channel<F: Fn()>(n: u32, ritual: F) {
 
 /// Unseal a scroll: the closure *gives away* what it captured.
 /// It will only ever be called once.
-pub fn unseal<F: Fn() -> String>(seal: F) -> String {
+pub fn unseal<F: FnOnce() -> String>(seal: F) -> String {
     seal()
 }
 
 /// Return a closure that echoes the spell name, e.g. "Fireball! Fireball!"
 pub fn spell_echo(name: String) -> impl Fn() -> String {
-    || format!("{name}! {name}!")
+    move || format!("{name}! {name}!")
 }
 
 /// A mana well that starts with `mana`. Each call draws `amount` from it
@@ -35,7 +35,12 @@ pub fn spell_echo(name: String) -> impl Fn() -> String {
 /// well(30) → 0
 /// ```
 pub fn mana_well(mana: u32) -> impl FnMut(u32) -> u32 {
-    todo!()
+    let mut well = mana;
+    move |want| {
+        let res = want.min(well);
+        well -= res;
+        res
+    }
 }
 
 /// A spell cooldown. The returned closure is called once per turn and
@@ -45,7 +50,15 @@ pub fn mana_well(mana: u32) -> impl FnMut(u32) -> u32 {
 /// With `turns = 2`:  false, true, false, true, ...
 /// With `turns = 3`:  false, false, true, false, false, true, ...
 pub fn cooldown(turns: u32) -> impl FnMut() -> bool {
-    todo!()
+    let mut waited = 0;
+    move || {
+        waited += 1;
+        if waited >= turns {
+            waited = 0;
+            return true;
+        };
+        false
+    }
 }
 
 /// A rune modifier: a boxed closure, so different closures can live in
@@ -57,12 +70,16 @@ pub type Rune = Box<dyn Fn(u32) -> u32>;
 ///   2. adds `bonus`
 ///   3. halves the power (integer division)
 pub fn carve_runes(bonus: u32) -> Vec<Rune> {
-    todo!()
+    vec![
+        Box::new(|x| x * 2),
+        Box::new(move |x| x + bonus),
+        Box::new(|x| x / 2),
+    ]
 }
 
 /// Apply every rune in order to `power`.
 pub fn apply_runes(runes: &[Rune], power: u32) -> u32 {
-    todo!()
+    runes.iter().fold(power, |p, rune| rune(p))
 }
 
 #[cfg(test)]
@@ -90,7 +107,11 @@ mod tests {
             spell_echo(name)
         };
         assert_eq!(echo(), "Fireball! Fireball!");
-        assert_eq!(echo(), "Fireball! Fireball!", "a Fn closure can be called again");
+        assert_eq!(
+            echo(),
+            "Fireball! Fireball!",
+            "a Fn closure can be called again"
+        );
     }
 
     #[test]

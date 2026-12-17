@@ -14,7 +14,12 @@ pub struct Spell {
 
 impl Spell {
     pub fn new(name: &str, cost: u32, power: u32, level: u32) -> Self {
-        Spell { name: name.to_string(), cost, power, level }
+        Spell {
+            name: name.to_string(),
+            cost,
+            power,
+            level,
+        }
     }
 }
 
@@ -31,7 +36,7 @@ pub fn spellbook() -> Vec<Spell> {
 
 /// Apply the enchantment `f` to `power` twice: `f(f(power))`.
 pub fn apply_twice<F: Fn(u32) -> u32>(f: F, power: u32) -> u32 {
-    todo!()
+    f(f(power))
 }
 
 /// Cast `spell` and let `modifier` decide the damage.
@@ -40,33 +45,36 @@ pub fn cast_with<F>(spell: &Spell, modifier: F) -> u32
 where
     F: Fn(&Spell) -> u32,
 {
-    todo!()
+    modifier(spell)
 }
 
 /// Return a closure that multiplies its input by `factor`.
 /// (The closure must own `factor` — look up `move`.)
 pub fn make_amplifier(factor: u32) -> impl Fn(u32) -> u32 {
-    todo!()
+    move |x| x * factor
 }
 
 /// Sort spells from the cheapest to the most expensive (by cost).
 /// Hint: `sort_by_key` takes a closure that picks the key.
 pub fn sort_by_cost(spells: &mut [Spell]) {
-    todo!()
+    spells.sort_by_key(|s| s.cost);
 }
 
 /// Remove every spell the mage cannot cast: cost above `mana`, or level
 /// above `level`.
 /// Hint: `Vec::retain` keeps the elements for which the closure returns `true`.
 pub fn forget_uncastable(spells: &mut Vec<Spell>, mana: u32, level: u32) {
-    todo!()
+    spells.retain(|s| s.level <= level || s.cost <= mana);
 }
 
 /// The power of the spell named `name`, doubled — or 0 if there is no such
 /// spell. Use `Option::map` and `unwrap_or` instead of `match`.
 pub fn doubled_power(spells: &[Spell], name: &str) -> u32 {
     let found: Option<&Spell> = spells.iter().find(|s| s.name == name);
-    todo!()
+    match found {
+        Some(s) => s.power * 2,
+        None => 0,
+    }
 }
 
 #[cfg(test)]
@@ -119,6 +127,10 @@ mod tests {
     fn doubling_power_or_fizzling() {
         let spells = spellbook();
         assert_eq!(doubled_power(&spells, "Arcane Blast"), 120);
-        assert_eq!(doubled_power(&spells, "Summon Pizza"), 0, "🫧 the spell fizzles");
+        assert_eq!(
+            doubled_power(&spells, "Summon Pizza"),
+            0,
+            "🫧 the spell fizzles"
+        );
     }
 }

@@ -14,7 +14,11 @@ pub struct Spell {
 
 impl Spell {
     pub fn new(name: &str, cost: u32, power: u32) -> Self {
-        Spell { name: name.to_string(), cost, power }
+        Spell {
+            name: name.to_string(),
+            cost,
+            power,
+        }
     }
 }
 
@@ -24,6 +28,17 @@ pub struct Countdown {
 }
 
 // TODO: impl Iterator for Countdown { type Item = u32; fn next(...) ... }
+impl Iterator for Countdown {
+    type Item = u32;
+    fn next(&mut self) -> Option<Self::Item> {
+        let c = self.remaining;
+        if self.remaining == 0 {
+            return None;
+        }
+        self.remaining -= 1;
+        Some(c)
+    }
+}
 
 /// Meditation: every turn the mage regains `regen` mana, never above `max`.
 /// Yields the mana *after* each turn, and stops once the mana is full.
@@ -37,6 +52,16 @@ pub struct ManaRegen {
 }
 
 // TODO: impl Iterator for ManaRegen
+impl Iterator for ManaRegen {
+    type Item = u32;
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.mana == self.max {
+            return None;
+        };
+        self.mana = (self.mana.saturating_add(self.regen)).min(self.max);
+        Some(self.mana)
+    }
+}
 
 /// Cycles through a borrowed spell rotation forever:
 /// A, B, C, A, B, C, ... (an empty rotation yields nothing).
@@ -48,28 +73,48 @@ pub struct Rotation<'a> {
 
 impl<'a> Rotation<'a> {
     pub fn new(spells: &'a [Spell]) -> Self {
-        Rotation { spells, next_index: 0 }
+        Rotation {
+            spells,
+            next_index: 0,
+        }
     }
 }
 
 // TODO: impl<'a> Iterator for Rotation<'a>
+impl<'a> Iterator for Rotation<'a> {
+    type Item = &'a Spell;
+    fn next(&mut self) -> Option<Self::Item> {
+        let spell = self.spells.get(self.next_index)?;
+        self.next_index += 1;
+        if self.next_index >= self.spells.len() {
+            self.next_index = 0
+        }
+        Some(spell)
+    }
+}
 
 /// The even-numbered turns from 2 up to and including `last_turn`.
 /// Return an iterator — not a Vec! Ranges are iterators too; look up `step_by`.
 pub fn even_turns(last_turn: u32) -> impl Iterator<Item = u32> {
-    todo!()
+    (2..=last_turn).step_by(2)
 }
 
 /// Every spell in the book gets +10 power.
 /// Use a `for` loop over mutable references (`iter_mut()` or `&mut`).
 pub fn empower_all(spells: &mut [Spell]) {
-    todo!()
+    for s in spells.iter_mut() {
+        s.power += 10;
+    }
 }
 
 /// Consume the spellbook and return the names only.
 /// Use a `for` loop that takes ownership (`into_iter()` or plain `for x in vec`).
 pub fn into_names(spells: Vec<Spell>) -> Vec<String> {
-    todo!()
+    let mut spell_names = vec![];
+    for s in spells.into_iter() {
+        spell_names.push(s.name);
+    }
+    spell_names
 }
 
 #[cfg(test)]
@@ -91,7 +136,11 @@ mod tests {
         assert_eq!(countdown.next(), Some(2));
         assert_eq!(countdown.next(), Some(1));
         assert_eq!(countdown.next(), None);
-        assert_eq!(countdown.next(), None, "a finished countdown stays finished");
+        assert_eq!(
+            countdown.next(),
+            None,
+            "a finished countdown stays finished"
+        );
     }
 
     #[test]
@@ -105,9 +154,19 @@ mod tests {
 
     #[test]
     fn regenerating_mana() {
-        let turns: Vec<u32> = ManaRegen { mana: 50, regen: 20, max: 100 }.collect();
+        let turns: Vec<u32> = ManaRegen {
+            mana: 50,
+            regen: 20,
+            max: 100,
+        }
+        .collect();
         assert_eq!(turns, vec![70, 90, 100]);
-        let full: Vec<u32> = ManaRegen { mana: 100, regen: 20, max: 100 }.collect();
+        let full: Vec<u32> = ManaRegen {
+            mana: 100,
+            regen: 20,
+            max: 100,
+        }
+        .collect();
         assert!(full.is_empty(), "a full mage doesn't meditate");
     }
 
@@ -120,7 +179,15 @@ mod tests {
             .collect();
         assert_eq!(
             names,
-            vec!["Fireball", "Frostbolt", "Heal", "Fireball", "Frostbolt", "Heal", "Fireball"]
+            vec![
+                "Fireball",
+                "Frostbolt",
+                "Heal",
+                "Fireball",
+                "Frostbolt",
+                "Heal",
+                "Fireball"
+            ]
         );
         assert_eq!(Rotation::new(&[]).next(), None);
     }
@@ -142,6 +209,9 @@ mod tests {
 
     #[test]
     fn consuming_the_book() {
-        assert_eq!(into_names(rotation()), vec!["Fireball", "Frostbolt", "Heal"]);
+        assert_eq!(
+            into_names(rotation()),
+            vec!["Fireball", "Frostbolt", "Heal"]
+        );
     }
 }
