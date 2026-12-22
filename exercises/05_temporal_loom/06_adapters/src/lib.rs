@@ -18,40 +18,51 @@ pub struct Cast {
 
 impl Cast {
     pub fn new(spell: &str, damage: u32, turn: u32, critical: bool) -> Self {
-        Cast { spell: spell.to_string(), damage, turn, critical }
+        Cast {
+            spell: spell.to_string(),
+            damage,
+            turn,
+            critical,
+        }
     }
 }
 
 /// Total damage of all casts. (`map` + `sum`)
 pub fn total_damage(log: &[Cast]) -> u32 {
-    todo!()
+    log.iter().map(|x| x.damage).sum()
 }
 
 /// How many casts were critical hits? (`filter` + `count`)
 pub fn critical_hits(log: &[Cast]) -> usize {
-    todo!()
+    log.iter().filter(|x| x.critical).count()
 }
 
 /// The single most damaging cast, or `None` for an empty log.
 /// (`max_by_key`)
 pub fn strongest_cast(log: &[Cast]) -> Option<&Cast> {
-    todo!()
+    log.iter().max_by_key(|x| x.damage)
 }
 
 /// Average damage per cast, or `None` for an empty log.
 pub fn average_damage(log: &[Cast]) -> Option<f64> {
-    todo!()
+    if log.is_empty() {
+        return None;
+    };
+    Some(total_damage(log) as f64 / log.len() as f64)
 }
 
 /// The turn of the first cast that dealt at least `threshold` damage.
 /// (`find` + `map`)
 pub fn first_turn_with(log: &[Cast], threshold: u32) -> Option<u32> {
-    todo!()
+    log.iter().find(|x| x.damage >= threshold).map(|x| x.turn)
 }
 
 /// Total damage per spell name. (`fold` into a `HashMap`)
 pub fn damage_by_spell(log: &[Cast]) -> HashMap<String, u32> {
-    todo!()
+    log.iter().fold(HashMap::new(), |mut acc, v| {
+        *acc.entry(v.spell.to_string()).or_insert(0) += v.damage;
+        acc
+    })
 }
 
 /// The chronicle, numbered from 1, only for casts that dealt damage:
@@ -59,21 +70,39 @@ pub fn damage_by_spell(log: &[Cast]) -> HashMap<String, u32> {
 /// (`filter` + `enumerate` + `map` + `collect`)
 /// Note: the numbers count the *listed* casts, so filter first.
 pub fn chronicle(log: &[Cast]) -> Vec<String> {
-    todo!()
+    log.iter()
+        .filter(|x| x.damage > 0)
+        .enumerate()
+        .map(|(i, x)| {
+            let s = format!(
+                "{}. {} ({}){}",
+                i + 1,
+                x.spell,
+                x.damage,
+                if x.critical { "!" } else { "" }
+            );
+            s
+        })
+        .collect()
 }
 
 /// Pair every cast with the creature it hit, in order:
 ///   (spell name, target). Extra targets or casts are ignored.
 /// (`zip`)
 pub fn pair_with_targets<'a>(log: &'a [Cast], targets: &[&'a str]) -> Vec<(&'a str, &'a str)> {
-    todo!()
+    log.iter()
+        .zip(targets.iter())
+        .map(|(c, t)| (c.spell.as_str(), *t))
+        .collect()
 }
 
 /// Did every cast in the log deal damage? (`all`)
 /// And was there any critical Meteor? (`any`)
 /// Returns (every_cast_hit, any_critical_meteor).
 pub fn verdicts(log: &[Cast]) -> (bool, bool) {
-    todo!()
+    let every_cast_hit = log.iter().all(|x| x.damage > 0);
+    let any_critical_meteor = log.iter().any(|x| x.spell == "Meteor" && x.critical);
+    return (every_cast_hit, any_critical_meteor);
 }
 
 #[cfg(test)]
@@ -107,7 +136,11 @@ mod tests {
     #[test]
     fn averages() {
         assert_eq!(average_damage(&battle()), Some(46.0));
-        assert_eq!(average_damage(&[]), None, "no casts, no average (and no division by zero!)");
+        assert_eq!(
+            average_damage(&[]),
+            None,
+            "no casts, no average (and no division by zero!)"
+        );
     }
 
     #[test]
