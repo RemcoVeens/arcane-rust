@@ -31,7 +31,12 @@ pub struct Spell {
 
 impl Spell {
     pub fn new(name: &str, cost: u32, power: u32, level: u32) -> Self {
-        Spell { name: name.to_string(), cost, power, level }
+        Spell {
+            name: name.to_string(),
+            cost,
+            power,
+            level,
+        }
     }
 }
 
@@ -174,10 +179,16 @@ impl Mage {
     pub fn spend_for(&mut self, name: &str) -> Result<Spell, CastError> {
         let spell = self.find_spell(name)?.clone();
         if spell.level > self.level {
-            return Err(CastError::LevelTooLow { required: spell.level, current: self.level });
+            return Err(CastError::LevelTooLow {
+                required: spell.level,
+                current: self.level,
+            });
         }
         if spell.cost > self.mana {
-            return Err(CastError::NotEnoughMana { needed: spell.cost, available: self.mana });
+            return Err(CastError::NotEnoughMana {
+                needed: spell.cost,
+                available: self.mana,
+            });
         }
         self.mana -= spell.cost;
         Ok(spell)
@@ -207,23 +218,30 @@ pub struct Potion {
 impl Potion {
     /// Brew a potion with any effect.
     pub fn new(name: &str, effect: impl FnOnce(&mut Mage) + 'static) -> Self {
-        todo!()
+        Potion {
+            name: name.to_string(),
+            effect: Box::new(effect),
+        }
     }
 
     /// Drink the potion: apply its effect to `mage`. The potion is gone after.
     pub fn drink(self, mage: &mut Mage) {
-        todo!()
+        (self.effect)(mage)
     }
 }
 
 /// "Healing Draught": restores `amount` HP, never above `max_hp`.
 pub fn healing_draught(amount: u32) -> Potion {
-    todo!()
+    Potion::new("Healing Draught", move |mage| {
+        mage.hp = (mage.hp + amount).min(mage.max_hp);
+    })
 }
 
 /// "Mana Elixir": restores `amount` mana, never above `MAX_MANA`.
 pub fn mana_elixir(amount: u32) -> Potion {
-    todo!()
+    Potion::new("Mana Elixir", move |mage| {
+        mage.mana = (mage.mana + amount).min(MAX_MANA)
+    })
 }
 
 /// A satchel of potions.
@@ -234,7 +252,9 @@ pub struct Satchel {
 
 impl Satchel {
     pub fn new() -> Self {
-        Satchel { potions: Vec::new() }
+        Satchel {
+            potions: Vec::new(),
+        }
     }
 
     pub fn add(&mut self, potion: Potion) {
@@ -243,14 +263,24 @@ impl Satchel {
 
     /// The names of all potions, in order.
     pub fn names(&self) -> Vec<&str> {
-        todo!()
+        self.potions.iter().map(|p| p.name.as_str()).collect()
     }
 
     /// Drink the first potion called `name` (ignoring case): remove it from
     /// the satchel and apply it. Returns `false` if there is no such potion.
     /// Hint: `position` + `Vec::remove`.
     pub fn drink(&mut self, name: &str, mage: &mut Mage) -> bool {
-        todo!()
+        match self
+            .potions
+            .iter()
+            .position(|p| p.name.to_lowercase().as_str() == name.to_lowercase().as_str())
+        {
+            Some(x) => {
+                self.potions.remove(x).drink(mage);
+                true
+            }
+            None => false,
+        }
     }
 }
 
@@ -265,30 +295,34 @@ pub struct Buff {
 
 impl Buff {
     pub fn new(name: &str, turns: u32, modifier: impl Fn(u32) -> u32 + 'static) -> Self {
-        todo!()
+        Buff {
+            name: name.to_string(),
+            turns_left: turns,
+            modifier: Box::new(modifier),
+        }
     }
 
     /// Run `power` through this buff's modifier.
     pub fn apply(&self, power: u32) -> u32 {
-        todo!()
+        (self.modifier)(power)
     }
 }
 
 /// "Empower": multiplies power by (100 + percent) / 100 (integer math:
 /// multiply first, then divide). `empower(50, _)` turns 45 into 67.
 pub fn empower(percent: u32, turns: u32) -> Buff {
-    todo!()
+    Buff::new("Empower", turns, move |p| p * (100 + percent) / 100)
 }
 
 /// "Arcane Focus": adds a flat `bonus` to the power.
 pub fn arcane_focus(bonus: u32, turns: u32) -> Buff {
-    todo!()
+    Buff::new("Arcane Focus", turns, move |p| p + bonus)
 }
 
 /// Feed `power` through every buff, in order — the output of one is the
 /// input of the next. (Hint: `fold`.)
 pub fn chain_power(buffs: &[Buff], power: u32) -> u32 {
-    todo!()
+    buffs.iter().fold(power, |acc, b| b.apply(acc))
 }
 
 impl Mage {
@@ -301,7 +335,9 @@ impl Mage {
         target: &mut dyn Creature,
         modifier: impl Fn(u32) -> u32,
     ) -> Result<u32, CastError> {
-        todo!()
+        let power = modifier(self.spend_for(name)?.power);
+        target.take_damage(power);
+        Ok(power)
     }
 }
 
@@ -310,7 +346,8 @@ impl Mage {
 /// One turn passes for the buffs: every buff loses a turn, and buffs with
 /// no turns left are removed. (Hint: `iter_mut` + `retain`.)
 pub fn tick_buffs(buffs: &mut Vec<Buff>) {
-    todo!()
+    buffs.iter_mut().for_each(|b| b.turns_left -= 1);
+    buffs.retain(|b| b.turns_left > 0);
 }
 
 /// Damage over time.
@@ -325,7 +362,14 @@ pub struct Burn {
 /// to the target and loses a turn; burns with no turns left are removed.
 /// Returns the total damage dealt this turn (as passed to `take_damage`).
 pub fn tick_burns(burns: &mut Vec<Burn>, target: &mut dyn Creature) -> u32 {
-    todo!()
+    let mut damage_taken: u32 = 0;
+    burns.iter_mut().for_each(|b| {
+        damage_taken += b.damage_per_turn;
+        target.take_damage(b.damage_per_turn);
+        b.turns_left -= 1
+    });
+    burns.retain(|b| b.turns_left > 0);
+    damage_taken
 }
 
 // ── Phase 4: battle statistics (iterators & lifetimes) ──────────────────
@@ -339,32 +383,51 @@ pub struct CastRecord {
 
 /// Total damage in the log.
 pub fn total_damage(log: &[CastRecord]) -> u32 {
-    todo!()
+    log.iter().map(|l| l.damage).sum()
 }
 
 /// The spell cast most often. On a tie, the alphabetically first name.
 /// `None` for an empty log. The result borrows from the log.
 pub fn favourite_spell(log: &[CastRecord]) -> Option<&str> {
-    todo!()
+    spell_counts(log)
+        .into_iter()
+        .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(a.0)))
+        .map(|(name, _)| name)
 }
 
 /// The names of the creatures that are still alive, in order.
 pub fn living(creatures: &[Box<dyn Creature>]) -> Vec<&str> {
-    todo!()
+    creatures
+        .iter()
+        .filter(|c| c.is_alive())
+        .map(|c| c.name())
+        .collect()
 }
 
 /// The index of the living creature with the lowest HP (on a tie: the
 /// first one), or `None` if all are defeated.
 pub fn weakest_living(creatures: &[Box<dyn Creature>]) -> Option<usize> {
-    todo!()
+    creatures
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.is_alive())
+        .min_by_key(|(_, c)| c.hp())
+        .map(|(i, _)| i)
 }
 
 /// One line per cast: "Turn 1: Fireball for 45", joined with '\n'.
 pub fn battle_report(log: &[CastRecord]) -> String {
-    todo!()
+    let logs: Vec<String> = log
+        .iter()
+        .map(|r| format!("Turn {}: {} for {}", r.turn, r.spell, r.damage))
+        .collect();
+    logs.join("\n")
 }
 
 /// How many casts of each spell, e.g. {"Fireball": 2, "Heal": 1}.
 pub fn spell_counts(log: &[CastRecord]) -> HashMap<&str, usize> {
-    todo!()
+    log.iter().fold(HashMap::new(), |mut acc, x| {
+        *acc.entry(&x.spell.as_str()).or_insert(0) += 1;
+        acc
+    })
 }

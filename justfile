@@ -13,7 +13,7 @@ quest:
 
 # Re-run `wr` on every file save
 watch:
-    cargo watch -q -c -- wr
+    RUSTFLAGS="-A unused_variables" cargo watch -q -c -- wr
 
 # Open the book in your browser
 book:
