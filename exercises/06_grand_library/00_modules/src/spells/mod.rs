@@ -2,7 +2,7 @@
 //! This file is the root of the `spells` module; its children live next to it.
 
 pub mod fire;
-mod frost;
+pub mod frost;
 
 /// The maximum mana any mage can hold.
 pub const MAX_MANA: u32 = 100;

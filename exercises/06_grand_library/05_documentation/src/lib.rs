@@ -16,20 +16,31 @@
 // When it passes, admire your work: `cargo doc -p ch06_05_documentation --open`
 
 #![deny(missing_docs)]
+//! hello world
+//! we are learning about the docs
 
+/// the upper limmit of levels
 pub const MAX_LEVEL: u32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// an enumarator of type of schools
 pub enum School {
+    /// casting
     Evocation,
+    /// idk man
     Abjuration,
+    ///death controll
     Necromancy,
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// a scroll todo
 pub struct Scroll {
+    /// the name of the scroll
     pub title: String,
+    /// the level of the scroll
     pub level: u32,
+    /// the kind of scroll
     pub school: School,
 }
 
@@ -37,9 +48,9 @@ impl Scroll {
     /// Write a new scroll. Levels above [`MAX_LEVEL`] are capped.
     ///
     /// ```
-    /// use ch06_05_documentation::Scroll;
+    /// use ch06_05_documentation::{Scroll, School};
     ///
-    /// let scroll = Scroll::new("Fireball", 1);
+    /// let scroll = Scroll::new("Fireball", 2, School::Necromancy);
     /// assert_eq!(scroll.level, 2);
     /// ```
     pub fn new(title: &str, level: u32, school: School) -> Scroll {
@@ -50,13 +61,35 @@ impl Scroll {
         }
     }
 
+    /// can you cast it
+    /// ```
+    /// use ch06_05_documentation::{Scroll, School};
+    ///
+    /// let scroll = Scroll::new("Fireball", 2, School::Necromancy);
+    /// assert_eq!(scroll.is_forbidden(), true);
+    ///
+    /// let good_scroll = Scroll::new("Fireball", 2, School::Evocation);
+    /// assert_eq!(good_scroll.is_forbidden(), false);
+    /// ```
     pub fn is_forbidden(&self) -> bool {
         self.school == School::Necromancy || self.level == MAX_LEVEL
     }
 }
 
 /// The scrolls a mage of `mage_level` may read: level at most `mage_level`
-/// and not forbidden (see [`Scroll::is_forbiden`]).
+///
+/// and not forbidden (see [`Scroll::is_forbidden`]).
+///
+/// ```
+/// use ch06_05_documentation::{Scroll, School, readable_by};
+///
+/// let scrolls = vec![
+///     Scroll::new("Fireball", 2, School::Abjuration),
+///     Scroll::new("Void", 10, School::Abjuration),
+///     Scroll::new("Marvel", 5, School::Abjuration),
+/// ];
+/// assert_eq!(readable_by(&scrolls, 5).len(), 2);
+/// ```
 pub fn readable_by(scrolls: &[Scroll], mage_level: u32) -> Vec<&Scroll> {
     scrolls
         .iter()
@@ -70,7 +103,10 @@ mod tests {
 
     #[test]
     fn levels_are_capped() {
-        assert_eq!(Scroll::new("Meteor", 99, School::Evocation).level, MAX_LEVEL);
+        assert_eq!(
+            Scroll::new("Meteor", 99, School::Evocation).level,
+            MAX_LEVEL
+        );
     }
 
     #[test]
@@ -86,7 +122,10 @@ mod tests {
             Scroll::new("Arcane Blast", 5, School::Evocation),
             Scroll::new("Raise Dead", 1, School::Necromancy),
         ];
-        let titles: Vec<&str> = readable_by(&library, 3).iter().map(|s| s.title.as_str()).collect();
+        let titles: Vec<&str> = readable_by(&library, 3)
+            .iter()
+            .map(|s| s.title.as_str())
+            .collect();
         assert_eq!(titles, vec!["Fireball"]);
     }
 }

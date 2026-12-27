@@ -5,8 +5,8 @@
 
 /// The Elder Futhark, one rune per Latin letter a..=z (approximately!).
 const FUTHARK: [char; 26] = [
-    'ᚨ', 'ᛒ', 'ᚲ', 'ᛞ', 'ᛖ', 'ᚠ', 'ᚷ', 'ᚺ', 'ᛁ', 'ᛃ', 'ᚴ', 'ᛚ', 'ᛗ', 'ᚾ', 'ᛟ', 'ᛈ', 'ᛩ',
-    'ᚱ', 'ᛊ', 'ᛏ', 'ᚢ', 'ᚡ', 'ᚹ', 'ᛪ', 'ᛦ', 'ᛉ',
+    'ᚨ', 'ᛒ', 'ᚲ', 'ᛞ', 'ᛖ', 'ᚠ', 'ᚷ', 'ᚺ', 'ᛁ', 'ᛃ', 'ᚴ', 'ᛚ', 'ᛗ', 'ᚾ', 'ᛟ', 'ᛈ', 'ᛩ', 'ᚱ', 'ᛊ',
+    'ᛏ', 'ᚢ', 'ᚡ', 'ᚹ', 'ᛪ', 'ᛦ', 'ᛉ',
 ];
 
 /// A carved stone: an inscription plus the power it holds.

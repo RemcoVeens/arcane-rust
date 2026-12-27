@@ -56,7 +56,10 @@ pub fn rank_by_power(spells: &[(&str, u32)]) -> Vec<String> {
     } else {
         sorted.sort_by_key(|&(_, power)| std::cmp::Reverse(power));
     }
-    sorted.into_iter().map(|(name, _)| name.to_string()).collect()
+    sorted
+        .into_iter()
+        .map(|(name, _)| name.to_string())
+        .collect()
 }
 
 /// Summon a familiar of the given level: "Familiar (lvl N)".
@@ -72,7 +75,40 @@ pub fn summon(level: u32) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::result;
+
+    use super::*;
     // TODO: bring the code above into scope, then write at least 5 tests.
     // Remember `#[test]`, `assert_eq!`, `assert!`, `assert_ne!`,
     // and `#[should_panic]`.
+    #[test]
+    fn test_spell_damage() {
+        assert_eq!(spell_damage(5, 2), 15)
+    }
+    #[test]
+    fn test_try_cast() {
+        assert_eq!(try_cast(50, 100), None);
+        assert_eq!(try_cast(50, 10), Some(40))
+    }
+    #[test]
+    fn test_crit_multiplier() {
+        for i in 0..=17 {
+            assert_eq!(crit_multiplier(i), 1)
+        }
+
+        for i in 18..=20 {
+            assert_eq!(crit_multiplier(i), 2)
+        }
+    }
+    #[test]
+    fn test_rank_by_power() {
+        let spells = [("fire", 2), ("frost", 1), ("doom", 1000)];
+        let result = ["doom", "fire", "frost"].to_vec();
+        assert_eq!(rank_by_power(&spells), result)
+    }
+    #[test]
+    #[should_panic(expected = "level-0")]
+    fn test_summon() {
+        summon(0);
+    }
 }

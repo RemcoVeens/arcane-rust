@@ -29,6 +29,8 @@ pub mod spells;
 ///   `"<herb>-<essence> Elixir"`, e.g. `brew("Moonleaf", "Ember")` →
 ///   `"Moonleaf-Ember Elixir"`.
 pub mod potions;
+pub use spells::fire::fireball;
+pub use spells::frost::frostbolt;
 
 // TODO: re-export `spells::fire::fireball` and `spells::frost::frostbolt`
 // here so that `crate::fireball()` and `crate::frostbolt()` work.
@@ -51,7 +53,11 @@ mod tests {
 
     #[test]
     fn frost_shatters_for_double_power() {
-        assert_eq!(spells::frost::shatter(35), 70, "🧊 shatter doubles the power");
+        assert_eq!(
+            spells::frost::shatter(35),
+            70,
+            "🧊 shatter doubles the power"
+        );
     }
 
     #[test]
@@ -70,11 +76,18 @@ mod tests {
     fn mana_potions_restore_and_cap() {
         assert_eq!(potions::POTION_STRENGTH, 50);
         assert_eq!(potions::mana_potion(10), 60);
-        assert_eq!(potions::mana_potion(80), spells::MAX_MANA, "🧪 never above MAX_MANA");
+        assert_eq!(
+            potions::mana_potion(80),
+            spells::MAX_MANA,
+            "🧪 never above MAX_MANA"
+        );
     }
 
     #[test]
     fn brewing_lives_inside_potions() {
-        assert_eq!(potions::brewing::brew("Moonleaf", "Ember"), "Moonleaf-Ember Elixir");
+        assert_eq!(
+            potions::brewing::brew("Moonleaf", "Ember"),
+            "Moonleaf-Ember Elixir"
+        );
     }
 }

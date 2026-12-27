@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "arcana_core"
-version = "0.0.1"
+version = "0.1.0"
 
 [[package]]
 name = "bitflags"
@@ -207,6 +207,9 @@ version = "0.1.0"
 [[package]]
 name = "ch06_01_crates_packages"
 version = "0.1.0"
+dependencies = [
+ "runestone",
+]
 
 [[package]]
 name = "ch06_02_workspaces"
@@ -395,6 +398,10 @@ checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
 dependencies = [
  "bitflags",
 ]
+
+[[package]]
+name = "runestone"
+version = "0.1.0"
 
 [[package]]
 name = "scopeguard"

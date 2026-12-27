@@ -1,7 +1,7 @@
 //! `crate::spells::fire` — the fire scrolls.
 
 use super::Spell;
-use crate::MAX_MANA;
+use crate::spells::MAX_MANA;
 
 /// The classic: ("Fireball", 30 mana, 45 power).
 pub fn fireball() -> Spell {

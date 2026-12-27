@@ -8,6 +8,7 @@ mod elements;
 
 // 🔧 The other towers need `arcana_core::Element`, but `elements` is a
 // private module. Don't make the module public — re-export just the enum.
+pub use elements::Element;
 
 /// The version of this crate, as written in its Cargo.toml.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -30,7 +31,7 @@ impl ManaCrystal {
     }
 
     /// Take up to `amount` mana out of the crystal; returns what was drained.
-    fn drain(&mut self, amount: u32) -> u32 {
+    pub fn drain(&mut self, amount: u32) -> u32 {
         let drained = amount.min(self.charge);
         self.charge -= drained;
         drained

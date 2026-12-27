@@ -3,7 +3,7 @@
 # inherit the shared settings from the root Cargo.toml… but does it?
 [package]
 name = "arcana_core"
-version = "0.0.1"
+version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
 

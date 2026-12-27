@@ -17,4 +17,11 @@ impl Element {
             Element::Arcane => Element::Fire,
         }
     }
+    pub fn weakest_against(self) -> Element {
+        match self {
+            Element::Fire => Element::Arcane,
+            Element::Frost => Element::Fire,
+            Element::Arcane => Element::Frost,
+        }
+    }
 }

@@ -11,7 +11,7 @@
 //   3. `arcana_core::VERSION` equals the workspace version (0.1.0),
 // then implement the `todo!()`s below. Don't edit the tests.
 
-use arcana_core::{Element, ManaCrystal};
+use arcana_core::{Element, ManaCrystal, VERSION};
 
 /// Cast a spell powered by a crystal. Drain `cost` mana from it; the cast
 /// succeeds only when the crystal could pay the full cost.
@@ -23,13 +23,13 @@ pub fn cast_from_crystal(crystal: &mut ManaCrystal, cost: u32) -> bool {
 /// Which element should you cast against an enemy of `enemy` element?
 /// The one that is strong against it: e.g. Frost enemies → Fire.
 pub fn counter_element(enemy: Element) -> Element {
-    todo!()
+    enemy.weakest_against()
 }
 
 /// Report which version of the core this tower was built with:
 /// "arcana_core v<VERSION>"
 pub fn core_banner() -> String {
-    todo!()
+    format!("arcana_core v{}", VERSION)
 }
 
 #[cfg(test)]

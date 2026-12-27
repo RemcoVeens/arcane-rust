@@ -4,4 +4,9 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[features]
+default = []
+enchanted = []
+dragon_lore = ["enchanted"]
+
 [dependencies]

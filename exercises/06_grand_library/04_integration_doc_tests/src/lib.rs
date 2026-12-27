@@ -21,15 +21,28 @@ pub struct Duelist {
 
 impl Duelist {
     /// A new duelist with `hp` hit points and no armor.
-    ///
+    ///```
+    /// use ch06_04_integration_doc_tests::Duelist;
+    /// let gappie = Duelist::new("gappie", 100);
+    /// assert_eq!(gappie.hp, 100);
+    ///```
     /// # Panics
     /// A duelist must enter the arena alive: panics if `hp` is 0.
     pub fn new(name: &str, hp: u32) -> Duelist {
         assert!(hp > 0, "{name} cannot enter the arena with 0 HP");
-        Duelist { name: name.to_string(), hp, armor: 0 }
+        Duelist {
+            name: name.to_string(),
+            hp,
+            armor: 0,
+        }
     }
 
     /// The same duelist wearing `armor` points of armor.
+    ///```
+    /// use ch06_04_integration_doc_tests::Duelist;
+    /// let gappie = Duelist::new("gappie", 100);
+    /// assert_eq!(gappie.with_armor(100).armor, 100);
+    ///```
     pub fn with_armor(mut self, armor: u32) -> Duelist {
         self.armor = armor;
         self

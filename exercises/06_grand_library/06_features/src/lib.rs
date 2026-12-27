@@ -23,7 +23,13 @@
 ///   enchanted    → "Enchanted Edition"
 ///   dragon_lore  → "Draconic Edition"
 pub fn edition() -> &'static str {
-    todo!()
+    if cfg!(feature = "dragon_lore") {
+        "Draconic Edition"
+    } else if cfg!(feature = "enchanted") {
+        "Enchanted Edition"
+    } else {
+        "Apprentice Edition"
+    }
 }
 
 /// The spells in this edition, in this order:
@@ -31,17 +37,34 @@ pub fn edition() -> &'static str {
 ///   + enchanted:       "Arcane Blast"
 ///   + dragon_lore:     "Meteor"
 pub fn spell_list() -> Vec<&'static str> {
-    todo!()
+    let mut spells = vec!["Fireball", "Frostbolt", "Heal"];
+    if cfg!(any(feature = "enchanted", feature = "dragon_lore")) {
+        spells.push("Arcane Blast");
+    };
+    if cfg!(feature = "dragon_lore") {
+        spells.push("Meteor");
+    };
+    spells
 }
 
 /// Enchanted editions double all spell damage.
 pub fn empowered(power: u32) -> u32 {
-    todo!()
+    let mut p = power;
+    if cfg!(feature = "enchanted") {
+        p *= 2;
+    }
+    p
 }
 
 // TODO: a module `dragon_lore`, compiled only with the `dragon_lore` feature,
 // containing `pub fn true_name(dragon: &str) -> String` that returns
 // "<dragon> the Undying", e.g. "Vyrmathax the Undying".
+#[cfg(feature = "dragon_lore")]
+mod dragon_lore {
+    pub fn true_name(dragon: &str) -> String {
+        format!("{dragon} the Undying")
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -65,7 +88,10 @@ mod tests {
     #[cfg(all(feature = "enchanted", not(feature = "dragon_lore")))]
     fn the_enchanted_edition() {
         assert_eq!(edition(), "Enchanted Edition");
-        assert_eq!(spell_list(), vec!["Fireball", "Frostbolt", "Heal", "Arcane Blast"]);
+        assert_eq!(
+            spell_list(),
+            vec!["Fireball", "Frostbolt", "Heal", "Arcane Blast"]
+        );
     }
 
     #[test]
@@ -77,7 +103,10 @@ mod tests {
     #[test]
     #[cfg(feature = "dragon_lore")]
     fn the_draconic_edition() {
-        assert!(cfg!(feature = "enchanted"), "🐉 dragon_lore must enable enchanted");
+        assert!(
+            cfg!(feature = "enchanted"),
+            "🐉 dragon_lore must enable enchanted"
+        );
         assert_eq!(edition(), "Draconic Edition");
         assert_eq!(spell_list().last(), Some(&"Meteor"));
         assert_eq!(spell_list().len(), 5);
