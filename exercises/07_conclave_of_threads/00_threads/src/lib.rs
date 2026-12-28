@@ -12,7 +12,11 @@ use std::thread;
 /// Return the counts in the SAME order as the scrolls were given — no matter
 /// which familiar finishes first. (Hint: keep the `JoinHandle`s in order.)
 pub fn count_words_in_parallel(scrolls: Vec<String>) -> Vec<usize> {
-    todo!()
+    let handels: Vec<_> = scrolls
+        .into_iter()
+        .map(|scroll| thread::spawn(move || scroll.split_whitespace().count()))
+        .collect();
+    handels.into_iter().map(|h| h.join().unwrap()).collect()
 }
 
 /// Summon `familiars` familiars. Familiar number `i` (counting from 0)
@@ -21,7 +25,10 @@ pub fn count_words_in_parallel(scrolls: Vec<String>) -> Vec<usize> {
 /// Return the total mana gathered by all familiars.
 /// `gather_mana(3)` → 10 + 20 + 30 = 60
 pub fn gather_mana(familiars: u32) -> u32 {
-    todo!()
+    let handels: Vec<_> = (0..familiars)
+        .map(|i| thread::spawn(move || (i + 1) * 10))
+        .collect();
+    handels.into_iter().map(|h| h.join().unwrap()).sum()
 }
 
 /// Split `powers` in two halves (`split_at(len / 2)`). One scoped thread sums
@@ -30,7 +37,13 @@ pub fn gather_mana(familiars: u32) -> u32 {
 /// Use `thread::scope` — it lets the threads *borrow* `powers`
 /// instead of needing ownership.
 pub fn total_power_scoped(powers: &[u32]) -> u32 {
-    todo!()
+    let (l, r) = powers.split_at(powers.len() / 2);
+    let total = thread::scope(|s| {
+        let a = s.spawn(|| l.iter().sum::<u32>());
+        let b = s.spawn(|| r.iter().sum::<u32>());
+        a.join().unwrap() + b.join().unwrap()
+    });
+    total
 }
 
 /// A risky ritual: a familiar computes `100 / divisor` on its own thread.
@@ -39,7 +52,7 @@ pub fn total_power_scoped(powers: &[u32]) -> u32 {
 /// Return `Some(result)` when the familiar survives, `None` when it panicked.
 /// The calling thread must NOT panic.
 pub fn risky_ritual(divisor: u32) -> Option<u32> {
-    todo!()
+    Some(thread::spawn(move || 103 / divisor).join().ok()?)
 }
 
 #[cfg(test)]
@@ -96,6 +109,10 @@ mod tests {
 
     #[test]
     fn a_panicking_familiar_does_not_take_the_mage_down() {
-        assert_eq!(risky_ritual(0), None, "💥 join() returns Err when the thread panicked");
+        assert_eq!(
+            risky_ritual(0),
+            None,
+            "💥 join() returns Err when the thread panicked"
+        );
     }
 }

@@ -13,7 +13,17 @@ use std::thread;
 /// Return the crystal's final charge. With correct locking it is always
 /// exactly `mages * per_mage`.
 pub fn channel_mana(mages: u32, per_mage: u32) -> u32 {
-    todo!()
+    let crystal = Arc::new(Mutex::new(0));
+    let _: Vec<_> = (0..mages * per_mage)
+        .map(|_| {
+            let crystal = Arc::clone(&crystal);
+            thread::spawn(move || {
+                let mut mana = crystal.lock().unwrap();
+                *mana += 1;
+            })
+        })
+        .collect();
+    *crystal.lock().unwrap()
 }
 
 /// A mana pool shared by the whole conclave. Cloning a `ManaPool` gives
@@ -26,7 +36,9 @@ pub struct ManaPool {
 impl ManaPool {
     /// A new pool holding `mana`.
     pub fn new(mana: u32) -> Self {
-        todo!()
+        ManaPool {
+            mana: Arc::new(Mutex::new(mana)),
+        }
     }
 
     /// Try to draw `amount` mana. If the pool holds at least `amount`,
@@ -36,12 +48,18 @@ impl ManaPool {
     /// The check and the subtraction must happen under ONE lock, or two mages
     /// could both see "enough" and overdraw the pool.
     pub fn draw(&self, amount: u32) -> bool {
-        todo!()
+        let mut mana = self.mana.lock().unwrap();
+        if *mana < amount {
+            return false;
+        }
+        *mana -= amount;
+        true
     }
 
     /// Mana currently in the pool.
     pub fn remaining(&self) -> u32 {
-        todo!()
+        let mana = self.mana.lock().unwrap();
+        *mana
     }
 }
 
@@ -54,12 +72,18 @@ pub struct GuildLedger {
 impl GuildLedger {
     /// Add `gold` to `member`'s balance (members start at 0). Needs a write lock.
     pub fn deposit(&self, member: &str, gold: u32) {
-        todo!()
+        *self
+            .gold
+            .write()
+            .unwrap()
+            .entry(member.to_string())
+            .or_insert(0) += gold
     }
 
     /// The balance of `member` (0 if unknown). A read lock is enough.
     pub fn balance(&self, member: &str) -> u32 {
-        todo!()
+        let bal = self.gold.read().unwrap();
+        bal.get(member).copied().unwrap_or(0)
     }
 }
 
@@ -69,7 +93,11 @@ mod tests {
 
     #[test]
     fn the_crystal_receives_every_drop_of_mana() {
-        assert_eq!(channel_mana(8, 1_000), 8_000, "🔮 lost updates? every add must hold the lock");
+        assert_eq!(
+            channel_mana(8, 1_000),
+            8_000,
+            "🔮 lost updates? every add must hold the lock"
+        );
     }
 
     #[test]
@@ -83,7 +111,11 @@ mod tests {
         assert!(pool.draw(30));
         assert_eq!(pool.remaining(), 70);
         assert!(!pool.draw(90), "can't draw more than the pool holds");
-        assert_eq!(pool.remaining(), 70, "a failed draw leaves the pool untouched");
+        assert_eq!(
+            pool.remaining(),
+            70,
+            "a failed draw leaves the pool untouched"
+        );
     }
 
     #[test]
@@ -108,7 +140,10 @@ mod tests {
             .map(|h| h.join().unwrap())
             .filter(|&ok| ok)
             .count();
-        assert_eq!(successes, 3, "🔥 100 mana pays for exactly three 30-mana Fireballs");
+        assert_eq!(
+            successes, 3,
+            "🔥 100 mana pays for exactly three 30-mana Fireballs"
+        );
         assert_eq!(pool.remaining(), 10);
     }
 

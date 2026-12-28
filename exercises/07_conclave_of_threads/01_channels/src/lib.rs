@@ -14,7 +14,13 @@ use std::thread;
 ///
 /// One producer → the messages arrive in the order they were sent.
 pub fn chant(words: Vec<String>) -> Vec<String> {
-    todo!()
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        for word in words {
+            tx.send(word.to_uppercase()).unwrap()
+        }
+    });
+    rx.iter().collect()
 }
 
 /// Every scout `(name, goblins_seen)` runs on its own thread and sends its
@@ -24,19 +30,27 @@ pub fn chant(words: Vec<String>) -> Vec<String> {
 /// Collect all reports and return them **sorted by scout name** — threads
 /// finish in any order, so sorting makes the result predictable.
 pub fn scout_reports(scouts: Vec<(String, u32)>) -> Vec<(String, u32)> {
-    todo!()
+    let (tx, rx) = mpsc::channel();
+    for scout in scouts {
+        let tx = tx.clone();
+        thread::spawn(move || tx.send(scout).unwrap());
+    }
+    drop(tx);
+    let mut res: Vec<_> = rx.iter().collect();
+    res.sort();
+    res
 }
 
 /// Total goblins seen by all scouts. Reuse `scout_reports`, or build a new
 /// channel — your call. Iterator methods are welcome.
 pub fn total_goblins(scouts: Vec<(String, u32)>) -> u32 {
-    todo!()
+    scout_reports(scouts).into_iter().map(|(_, c)| c).sum()
 }
 
 /// Read every message that is *already waiting* in the inbox, without
 /// blocking for new ones (`try_recv` / `try_iter`).
 pub fn drain_inbox(inbox: &Receiver<String>) -> Vec<String> {
-    todo!()
+    inbox.try_iter().collect()
 }
 
 #[cfg(test)]
@@ -54,7 +68,11 @@ mod tests {
 
     #[test]
     fn a_single_familiar_chants_in_order() {
-        let words = vec!["ignis".to_string(), "glacies".to_string(), "arcanum".to_string()];
+        let words = vec![
+            "ignis".to_string(),
+            "glacies".to_string(),
+            "arcanum".to_string(),
+        ];
         assert_eq!(chant(words), vec!["IGNIS", "GLACIES", "ARCANUM"]);
     }
 
@@ -92,7 +110,11 @@ mod tests {
             drain_inbox(&rx),
             vec!["A goblin approaches", "Another goblin approaches"]
         );
-        assert_eq!(drain_inbox(&rx), Vec::<String>::new(), "📭 the inbox is empty now");
+        assert_eq!(
+            drain_inbox(&rx),
+            Vec::<String>::new(),
+            "📭 the inbox is empty now"
+        );
         drop(tx);
     }
 
