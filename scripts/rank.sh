@@ -33,7 +33,7 @@ bar=""; for ((i=0; i<width; i++)); do if (( i < filled )); then bar+="█"; else
 V=$'\e[35m'; G=$'\e[33m'; B=$'\e[1m'; R=$'\e[0m'
 echo
 echo "${V}  ╔══════════════════════════════════════════╗${R}"
-echo "${V}  ║${R}${B}          ✦  THE MAGE'S LEDGER  ✦          ${R}${V}║${R}"
+echo "${V}  ║${R}${B}          ✦  THE MAGE'S LEDGER  ✦         ${R}${V}║${R}"
 echo "${V}  ╚══════════════════════════════════════════╝${R}"
 echo
 echo "   Rank      ${B}${rank}${R}"

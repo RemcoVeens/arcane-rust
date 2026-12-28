@@ -75,8 +75,6 @@ pub fn summon(level: u32) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::result;
-
     use super::*;
     // TODO: bring the code above into scope, then write at least 5 tests.
     // Remember `#[test]`, `assert_eq!`, `assert!`, `assert_ne!`,
