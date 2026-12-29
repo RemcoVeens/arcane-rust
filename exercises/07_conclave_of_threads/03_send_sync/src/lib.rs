@@ -8,19 +8,22 @@
 // Don't change the function signatures or the tests.
 
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 /// A familiar carries a message to a distant tower.
 #[derive(Debug, Clone)]
 pub struct Familiar {
-    pub name: Rc<str>,
+    pub name: String,
     pub message: String,
 }
 
 impl Familiar {
     pub fn new(name: &str, message: &str) -> Self {
-        Familiar { name: name.into(), message: message.to_string() }
+        Familiar {
+            name: name.into(),
+            message: message.to_string(),
+        }
     }
 }
 
@@ -35,11 +38,11 @@ pub fn dispatch(familiar: Familiar) -> String {
 /// Ritual 2: every apprentice (one thread per budget) reads the SAME shared
 /// spell list and counts the spells whose cost is <= its budget.
 pub fn affordable_counts(spells: Vec<(String, u32)>, budgets: Vec<u32>) -> Vec<usize> {
-    let spells = Rc::new(spells);
+    let spells = Arc::new(spells);
     let handles: Vec<_> = budgets
         .into_iter()
         .map(|budget| {
-            let spells = Rc::clone(&spells);
+            let spells = Arc::clone(&spells);
             thread::spawn(move || spells.iter().filter(|(_, cost)| *cost <= budget).count())
         })
         .collect();
@@ -48,25 +51,25 @@ pub fn affordable_counts(spells: Vec<(String, u32)>, budgets: Vec<u32>) -> Vec<u
 
 /// Ritual 3: each of `mages` threads adds `amount` to a shared offering.
 pub fn pooled_offering(mages: u32, amount: u32) -> u32 {
-    let total = Arc::new(0u32);
+    let total = Arc::new(Mutex::new(0u32));
     let handles: Vec<_> = (0..mages)
         .map(|_| {
             let total = Arc::clone(&total);
             thread::spawn(move || {
-                *total += amount;
+                *total.lock().unwrap() += amount;
             })
         })
         .collect();
     for h in handles {
         h.join().unwrap();
     }
-    *total
+    *total.lock().unwrap()
 }
 
 /// Ritual 4: a herald thread proclaims the archmage's title.
 pub fn herald(name: &str) -> String {
     let title = format!("Archmage {name}");
-    let handle = thread::spawn(|| format!("All hail {title}!"));
+    let handle = thread::spawn(move || format!("All hail {title}!"));
     handle.join().unwrap()
 }
 
@@ -98,7 +101,10 @@ mod tests {
             ("Heal".to_string(), 20),
             ("Meteor".to_string(), 90),
         ];
-        assert_eq!(affordable_counts(spells, vec![10, 25, 40, 100]), vec![0, 2, 4, 5]);
+        assert_eq!(
+            affordable_counts(spells, vec![10, 25, 40, 100]),
+            vec![0, 2, 4, 5]
+        );
     }
 
     #[test]

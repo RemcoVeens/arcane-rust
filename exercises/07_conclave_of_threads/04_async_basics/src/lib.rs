@@ -9,13 +9,17 @@ use std::sync::Mutex;
 
 /// Brew a potion: returns "Potion of <ingredient>".
 pub async fn brew_potion(ingredient: &str) -> String {
-    todo!()
+    format!("Potion of {ingredient}")
 }
 
 /// Brew every ingredient, one after the other (`.await` each brew in turn),
 /// returning the potions in order.
 pub async fn brew_all(ingredients: &[&str]) -> Vec<String> {
-    todo!()
+    let mut potions = vec![];
+    for i in ingredients {
+        potions.push(brew_potion(i).await)
+    }
+    potions
 }
 
 /// Charging a spell doubles its power.
@@ -27,7 +31,7 @@ pub async fn charge(power: u32) -> u32 {
 /// (charge the result of the first charge), then add 10 for style.
 /// → 45 * 2 * 2 + 10 = 190
 pub async fn charged_fireball() -> u32 {
-    todo!()
+    (charge(charge(45).await).await) + 10
 }
 
 /// Return a future (an `async move` block) that, when awaited, yields
@@ -35,7 +39,7 @@ pub async fn charged_fireball() -> u32 {
 /// future that hasn't run yet.
 pub fn delayed_power(power: u32) -> impl Future<Output = u32> {
     // TODO: replace the block below with an `async move { ... }` block
-    std::future::ready(todo!())
+    async move { power * 3 }
 }
 
 /// Brewing with a log: pushes "brewing <ingredient>" onto the log when the
@@ -52,7 +56,9 @@ pub async fn brew_logged(ingredient: &str, log: &Mutex<Vec<String>>) -> String {
 ///
 /// The log must end up as ["cauldron lit", "brewing moonpetal", "Potion of moonpetal"].
 pub async fn lazy_cauldron(log: &Mutex<Vec<String>>) {
-    todo!()
+    let fut = brew_logged("moonpetal", log);
+    log.lock().unwrap().push("cauldron lit".to_string());
+    log.lock().unwrap().push({ fut.await });
 }
 
 #[cfg(test)]
@@ -68,7 +74,11 @@ mod tests {
     async fn brewing_a_whole_batch() {
         assert_eq!(
             brew_all(&["moonpetal", "dragonroot", "frostmoss"]).await,
-            vec!["Potion of moonpetal", "Potion of dragonroot", "Potion of frostmoss"]
+            vec![
+                "Potion of moonpetal",
+                "Potion of dragonroot",
+                "Potion of frostmoss"
+            ]
         );
     }
 
@@ -89,7 +99,10 @@ mod tests {
         let log = Mutex::new(Vec::new());
         let _never_awaited = brew_logged("ghostcap", &log);
         let _also_never = lazy_cauldron(&log);
-        assert!(log.lock().unwrap().is_empty(), "💤 futures do nothing until awaited");
+        assert!(
+            log.lock().unwrap().is_empty(),
+            "💤 futures do nothing until awaited"
+        );
     }
 
     #[tokio::test]

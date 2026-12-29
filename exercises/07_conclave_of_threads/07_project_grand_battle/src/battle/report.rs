@@ -1,8 +1,8 @@
 //! 🔨 Phase 2 — The Chronicler: one thread receives every event.
 
-use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 use std::thread::JoinHandle;
+use std::{collections::HashMap, thread};
 
 use super::events::{BattleEvent, Outcome};
 
@@ -26,17 +26,42 @@ pub struct BattleReport {
 impl BattleReport {
     /// Add one event to the chronicle (see the field docs above).
     pub fn record(&mut self, event: &BattleEvent) {
-        todo!()
+        self.lines.push(event.to_string());
+        match event {
+            BattleEvent::Attack {
+                attacker,
+                target,
+                damage,
+            } => {
+                *self.damage_dealt.entry(attacker.to_string()).or_insert(0) += damage;
+            }
+            BattleEvent::Defeated { name } => {
+                self.defeated.push(name.to_string());
+            }
+            BattleEvent::Fizzle { caster, reason } => self.fizzles += 1,
+            BattleEvent::SpellCast {
+                caster,
+                spell,
+                target,
+                damage,
+            } => *self.damage_dealt.entry(caster.to_string()).or_insert(0) += damage,
+        }
     }
 
     /// Total damage dealt by `name` (0 if they dealt none).
     pub fn damage_by(&self, name: &str) -> u32 {
-        todo!()
+        *self.damage_dealt.get(name).unwrap_or(&0)
     }
 }
 
 /// Spawn the chronicler thread. It records every event it receives and,
 /// once the channel closes (every `Sender` dropped), returns the report.
 pub fn spawn_chronicler(events: Receiver<BattleEvent>) -> JoinHandle<BattleReport> {
-    todo!()
+    thread::spawn(move || {
+        let mut report = BattleReport::default();
+        for e in events {
+            report.record(&e);
+        }
+        report
+    })
 }
