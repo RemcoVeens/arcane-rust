@@ -11,35 +11,46 @@ pub enum Combo {
     /// A single spell.
     Spell { name: String, power: u32 },
     /// Cast the left combo, then the right one: powers add up.
-    Chain(Combo, Combo),
+    Chain(Box<Combo>, Box<Combo>),
     /// Amplify a combo: its power is multiplied by the factor.
-    Amplify(Combo, u32),
+    Amplify(Box<Combo>, u32),
 }
 
 impl Combo {
     /// A single spell.
     pub fn spell(name: &str, power: u32) -> Combo {
-        todo!()
+        Combo::Spell {
+            name: name.to_string(),
+            power,
+        }
     }
 
     /// `first` chained with `second`.
     pub fn chain(first: Combo, second: Combo) -> Combo {
-        todo!()
+        Combo::Chain(Box::new(first), Box::new(second))
     }
 
     /// `combo` amplified by `factor`.
     pub fn amplify(combo: Combo, factor: u32) -> Combo {
-        todo!()
+        Combo::Amplify(Box::new(combo), factor)
     }
 
     /// Total power of the combo tree (recursive!).
     pub fn power(&self) -> u32 {
-        todo!()
+        match self {
+            Combo::Spell { name: _, power } => *power,
+            Combo::Chain(f, s) => f.power() + s.power(),
+            Combo::Amplify(c, f) => c.power() * f,
+        }
     }
 
     /// How many single spells are in the tree.
     pub fn spell_count(&self) -> usize {
-        todo!()
+        match self {
+            Combo::Spell { name: _, power: _ } => 1,
+            Combo::Chain(f, s) => f.spell_count() + s.spell_count(),
+            Combo::Amplify(c, _) => c.spell_count(),
+        }
     }
 
     /// A readable formula:
@@ -47,7 +58,11 @@ impl Combo {
     /// - Chain(a, b)    → "(a + b)"
     /// - Amplify(c, 3)  → "c x3"
     pub fn describe(&self) -> String {
-        todo!()
+        match self {
+            Combo::Spell { name, power: _ } => format!("{name}"),
+            Combo::Chain(f, s) => format!("({} + {})", f.describe(), s.describe()),
+            Combo::Amplify(c, factor) => format!("{} x{factor}", c.describe()),
+        }
     }
 }
 
@@ -86,12 +101,19 @@ impl Ward for ArcaneShield {
 /// anything else → `None`. The caller doesn't know (or care) which
 /// concrete type it gets back: it's a `Box<dyn Ward>`.
 pub fn forge_ward(kind: &str) -> Option<Box<dyn Ward>> {
-    todo!()
+    match kind.to_lowercase().as_str() {
+        "ice" => Some(Box::new(IceWard)),
+        "arcane" => Some(Box::new(ArcaneShield)),
+        _ => None,
+    }
 }
 
 /// Damage passes through every ward in order.
 pub fn damage_through(wards: &[Box<dyn Ward>], damage: u32) -> u32 {
-    todo!()
+    wards.into_iter().fold(damage, |mut acc, d| {
+        acc = d.absorb(acc);
+        acc
+    })
 }
 
 #[cfg(test)]
@@ -101,7 +123,10 @@ mod tests {
     fn inferno() -> Combo {
         // ((Fireball + Frostbolt) x2 + Arcane Blast)
         Combo::chain(
-            Combo::amplify(Combo::chain(Combo::spell("Fireball", 45), Combo::spell("Frostbolt", 35)), 2),
+            Combo::amplify(
+                Combo::chain(Combo::spell("Fireball", 45), Combo::spell("Frostbolt", 35)),
+                2,
+            ),
             Combo::spell("Arcane Blast", 60),
         )
     }
@@ -122,7 +147,10 @@ mod tests {
 
     #[test]
     fn combos_describe_themselves() {
-        assert_eq!(inferno().describe(), "((Fireball + Frostbolt) x2 + Arcane Blast)");
+        assert_eq!(
+            inferno().describe(),
+            "((Fireball + Frostbolt) x2 + Arcane Blast)"
+        );
     }
 
     #[test]
@@ -137,14 +165,18 @@ mod tests {
 
     #[test]
     fn wards_are_forged_by_name() {
-        assert_eq!(forge_ward("ice").map(|w| w.name().to_string()), Some("Ice Ward".to_string()));
+        assert_eq!(
+            forge_ward("ice").map(|w| w.name().to_string()),
+            Some("Ice Ward".to_string())
+        );
         assert_eq!(forge_ward("arcane").map(|w| w.absorb(45)), Some(23));
         assert!(forge_ward("cheese").is_none(), "🧀 no such ward");
     }
 
     #[test]
     fn damage_passes_through_every_ward() {
-        let wards: Vec<Box<dyn Ward>> = vec![forge_ward("ice").unwrap(), forge_ward("arcane").unwrap()];
+        let wards: Vec<Box<dyn Ward>> =
+            vec![forge_ward("ice").unwrap(), forge_ward("arcane").unwrap()];
         assert_eq!(damage_through(&wards, 90), 40, "90 → ice 80 → arcane 40");
         assert_eq!(damage_through(&[], 90), 90);
     }
