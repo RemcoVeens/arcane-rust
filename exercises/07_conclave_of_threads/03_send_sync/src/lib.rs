@@ -7,7 +7,6 @@
 // the code with the smallest change that keeps the behavior.
 // Don't change the function signatures or the tests.
 
-use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::thread;
 

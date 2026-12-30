@@ -58,7 +58,8 @@ pub async fn brew_logged(ingredient: &str, log: &Mutex<Vec<String>>) -> String {
 pub async fn lazy_cauldron(log: &Mutex<Vec<String>>) {
     let fut = brew_logged("moonpetal", log);
     log.lock().unwrap().push("cauldron lit".to_string());
-    log.lock().unwrap().push({ fut.await });
+    let potion = fut.await;
+    log.lock().unwrap().push(potion);
 }
 
 #[cfg(test)]

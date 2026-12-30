@@ -30,7 +30,7 @@ impl BattleReport {
         match event {
             BattleEvent::Attack {
                 attacker,
-                target,
+                target: _,
                 damage,
             } => {
                 *self.damage_dealt.entry(attacker.to_string()).or_insert(0) += damage;
@@ -38,11 +38,14 @@ impl BattleReport {
             BattleEvent::Defeated { name } => {
                 self.defeated.push(name.to_string());
             }
-            BattleEvent::Fizzle { caster, reason } => self.fizzles += 1,
+            BattleEvent::Fizzle {
+                caster: _,
+                reason: _,
+            } => self.fizzles += 1,
             BattleEvent::SpellCast {
                 caster,
-                spell,
-                target,
+                spell: _,
+                target: _,
                 damage,
             } => *self.damage_dealt.entry(caster.to_string()).or_insert(0) += damage,
         }

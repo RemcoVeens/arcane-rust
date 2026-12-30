@@ -1,15 +1,15 @@
 //! 🔨 Phase 3 + 4 — The Clash: every combatant acts on its own thread.
 
 use std::ops::Index;
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Sender, channel};
 use std::thread;
 
 use super::events::BattleEvent;
 use super::field::Battlefield;
 use super::report::BattleReport;
-use crate::creature::{self, Creature};
+use crate::creature::Creature;
 use crate::mage::Mage;
-use crate::{BattleError, find_spell};
+use crate::{BattleError, Outcome, find_spell, spawn_chronicler};
 
 /// One creature's turn: it attacks the mage for `attacker.attack`.
 ///
@@ -145,5 +145,29 @@ pub fn play_round(field: &Battlefield, spell_name: &str, tx: &Sender<BattleEvent
 /// 3. Close the channel, join the chronicler, then fill in `rounds`
 ///    (rounds actually played) and `outcome` (`Retreat` if nobody fell).
 pub fn run_battle(mage: Mage, creatures: Vec<Creature>, plan: &[&str]) -> BattleReport {
-    todo!()
+    let bf = Battlefield::new(mage, creatures);
+    let (tx, rx) = channel();
+    let c = spawn_chronicler(rx);
+    let mut endearly = false;
+    let mut round = 0;
+    for spell in plan {
+        round += 1;
+        play_round(&bf, *spell, &tx);
+        match bf.outcome() {
+            Some(_) => {
+                endearly = true;
+                break;
+            }
+            _ => continue,
+        }
+    }
+    drop(tx);
+    let mut ac = c.join().unwrap();
+    ac.rounds = round;
+    ac.outcome = if !endearly {
+        Outcome::Retreat
+    } else {
+        bf.outcome().unwrap()
+    };
+    ac
 }

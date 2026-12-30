@@ -7,7 +7,7 @@
 // sleep finishes instantly in real time — but `Instant` still sees 3 s pass.
 
 use std::time::Duration;
-use tokio::{spawn, task::JoinHandle};
+use tokio::task::JoinHandle;
 
 /// Spawn `n` imp tasks with `tokio::spawn`. Imp number `i` (from 0) returns
 /// `i * 2`. Await every `JoinHandle` and return the sum.
