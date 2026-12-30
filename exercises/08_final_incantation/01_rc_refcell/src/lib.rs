@@ -20,7 +20,10 @@ pub type SharedSatchel = Rc<RefCell<Satchel>>;
 
 /// A new shared satchel holding `gold` and no items.
 pub fn new_satchel(gold: u32) -> SharedSatchel {
-    todo!()
+    SharedSatchel::new(RefCell::new(Satchel {
+        items: vec![],
+        gold,
+    }))
 }
 
 /// An adventurer carries a handle to the party's satchel.
@@ -33,41 +36,61 @@ pub struct Adventurer {
 impl Adventurer {
     /// Join the party: keep a clone of the `Rc` (not of the satchel!).
     pub fn join(name: &str, satchel: &SharedSatchel) -> Self {
-        todo!()
+        Adventurer {
+            name: name.to_string(),
+            satchel: Rc::clone(satchel),
+        }
     }
 
     /// Put an item into the shared satchel.
     pub fn loot(&self, item: &str) {
-        todo!()
+        let mut s = self.satchel.borrow_mut();
+        s.items.push(item.to_string());
     }
 
     /// Pay `amount` gold from the shared satchel. Returns `false` (and pays
     /// nothing) if there isn't enough gold.
     pub fn pay(&self, amount: u32) -> bool {
-        todo!()
+        let mut s = self.satchel.borrow_mut();
+        if s.gold >= amount {
+            s.gold -= amount;
+            true
+        } else {
+            false
+        }
     }
 
     /// Take the first item called `item` out of the satchel, if it's there.
     pub fn take(&self, item: &str) -> Option<String> {
-        todo!()
+        let mut s = self.satchel.borrow_mut();
+        let i = item.to_string();
+        for (indx, it) in s.items.iter().enumerate() {
+            if *it == i {
+                return Some(s.items.remove(indx));
+            }
+        }
+        None
     }
 
     /// How many items are in the satchel right now.
     pub fn item_count(&self) -> usize {
-        todo!()
+        self.satchel.borrow().items.len()
     }
 }
 
 /// How many handles to this satchel exist (the satchel's own `Rc` plus one
 /// per adventurer still holding it).
 pub fn holders(satchel: &SharedSatchel) -> usize {
-    todo!()
+    Rc::strong_count(satchel)
 }
 
 /// Peek at the items without panicking: if someone is *currently* holding a
 /// mutable borrow, return `None` instead (`try_borrow`).
 pub fn peek_items(satchel: &SharedSatchel) -> Option<Vec<String>> {
-    todo!()
+    match satchel.try_borrow() {
+        Ok(e) => Some(e.items.clone()),
+        Err(_) => None,
+    }
 }
 
 #[cfg(test)]
@@ -83,7 +106,11 @@ mod tests {
         tiberius.loot("Goblin Ear");
         morgana.loot("Wraith Essence");
 
-        assert_eq!(tiberius.item_count(), 2, "🎒 Tiberius sees Morgana's loot too");
+        assert_eq!(
+            tiberius.item_count(),
+            2,
+            "🎒 Tiberius sees Morgana's loot too"
+        );
         assert_eq!(satchel.borrow().items, vec!["Goblin Ear", "Wraith Essence"]);
     }
 
@@ -118,7 +145,11 @@ mod tests {
             let _b = Adventurer::join("Aldric", &satchel);
             assert_eq!(holders(&satchel), 3);
         }
-        assert_eq!(holders(&satchel), 2, "Aldric left the party: his handle was dropped");
+        assert_eq!(
+            holders(&satchel),
+            2,
+            "Aldric left the party: his handle was dropped"
+        );
         drop(a);
         assert_eq!(holders(&satchel), 1);
     }
@@ -130,7 +161,11 @@ mod tests {
         assert_eq!(peek_items(&satchel), Some(vec!["Map".to_string()]));
 
         let busy = satchel.borrow_mut(); // someone is rummaging…
-        assert_eq!(peek_items(&satchel), None, "🙈 try_borrow fails instead of panicking");
+        assert_eq!(
+            peek_items(&satchel),
+            None,
+            "🙈 try_borrow fails instead of panicking"
+        );
         drop(busy);
         assert!(peek_items(&satchel).is_some());
     }

@@ -19,35 +19,55 @@ pub struct Guild {
 impl Guild {
     /// A new guild with no parent and no children.
     pub fn new(name: &str) -> Rc<Guild> {
-        todo!()
+        Rc::new(Guild {
+            name: name.to_string(),
+            parent: RefCell::new(Weak::new()),
+            children: RefCell::new(vec![]),
+        })
     }
 
     /// Make `child` a sub-guild of `parent`:
     /// - the child remembers its parent as a `Weak` (`Rc::downgrade`)
     /// - the parent owns the child (`Rc`) in its children list
     pub fn add_child(parent: &Rc<Guild>, child: Rc<Guild>) {
-        todo!()
+        *child.parent.borrow_mut() = Rc::downgrade(parent);
+        parent.children.borrow_mut().push(child);
     }
 
     /// The parent guild, if it still exists (`Weak::upgrade`).
     pub fn parent(&self) -> Option<Rc<Guild>> {
-        todo!()
+        Weak::upgrade(&self.parent.borrow())
     }
 
     /// Names of the direct sub-guilds, in the order they were added.
     pub fn child_names(&self) -> Vec<String> {
-        todo!()
+        self.children
+            .borrow()
+            .iter()
+            .map(|c| c.name.clone())
+            .collect()
     }
 
     /// Names from this guild up to the root:
     /// Pyromancers → ["Pyromancers", "Mages", "Grand Order"]
     pub fn lineage(&self) -> Vec<String> {
-        todo!()
+        let mut gs = vec![self.name.clone()];
+        let mut current = self.parent();
+        while let Some(g) = current {
+            gs.push(g.name.clone());
+            current = g.parent()
+        }
+        gs
     }
 
     /// This guild plus all guilds below it (recursively).
     pub fn size(&self) -> usize {
-        todo!()
+        self.children
+            .borrow()
+            .iter()
+            .map(|c| c.size())
+            .sum::<usize>()
+            + 1
     }
 }
 
@@ -82,7 +102,10 @@ mod tests {
     #[test]
     fn children_know_their_parent() {
         let (_root, mages, pyro) = order();
-        assert_eq!(pyro.parent().map(|p| p.name.clone()), Some("Mages".to_string()));
+        assert_eq!(
+            pyro.parent().map(|p| p.name.clone()),
+            Some("Mages".to_string())
+        );
         assert_eq!(mages.child_names(), vec!["Pyromancers", "Cryomancers"]);
     }
 
@@ -103,16 +126,31 @@ mod tests {
     #[test]
     fn children_do_not_keep_parents_alive() {
         let (root, mages, _pyro) = order();
-        assert_eq!(Rc::strong_count(&root), 1, "♻️ only our `root` variable owns the root");
-        assert_eq!(Rc::weak_count(&root), 2, "two children point back with Weak");
-        assert_eq!(Rc::strong_count(&mages), 2, "our variable + the root's children list");
+        assert_eq!(
+            Rc::strong_count(&root),
+            1,
+            "♻️ only our `root` variable owns the root"
+        );
+        assert_eq!(
+            Rc::weak_count(&root),
+            2,
+            "two children point back with Weak"
+        );
+        assert_eq!(
+            Rc::strong_count(&mages),
+            2,
+            "our variable + the root's children list"
+        );
     }
 
     #[test]
     fn when_the_root_falls_the_orphans_know() {
         let (root, mages, pyro) = order();
         drop(root);
-        assert!(mages.parent().is_none(), "the Grand Order is gone — upgrade() returns None");
+        assert!(
+            mages.parent().is_none(),
+            "the Grand Order is gone — upgrade() returns None"
+        );
         assert_eq!(pyro.lineage(), vec!["Pyromancers", "Mages"]);
     }
 }
