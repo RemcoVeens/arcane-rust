@@ -27,42 +27,45 @@ pub struct Frost;
 pub struct Insight;
 
 impl Enchantment for Flame {
-    // TODO: type Output = …;
+    type Output = u32;
 
     fn name(&self) -> &str {
         "Flame"
     }
     fn enchant(&self, power: u32) -> Self::Output {
-        todo!()
+        power * 2
     }
 }
 
 impl Enchantment for Frost {
-    // TODO: type Output = …;
+    type Output = (u32, u32);
 
     fn name(&self) -> &str {
         "Frost"
     }
     fn enchant(&self, power: u32) -> Self::Output {
-        todo!()
+        (power / 2, power / 10)
     }
 }
 
 impl Enchantment for Insight {
-    // TODO: type Output = …;
+    type Output = String;
 
     fn name(&self) -> &str {
         "Insight"
     }
     fn enchant(&self, power: u32) -> Self::Output {
-        todo!()
+        format!("The runes whisper of {power} power")
     }
 }
 
 /// Enchant every power with the same enchantment. Works for ANY enchantment —
 /// the return type follows its `Output`.
 pub fn enchant_all<E: Enchantment>(enchantment: &E, powers: &[u32]) -> Vec<E::Output> {
-    todo!()
+    powers
+        .into_iter()
+        .map(|p| enchantment.enchant(*p))
+        .collect()
 }
 
 /// Mana regenerating over time: starts at `current`, gains `rate` per tick,
@@ -84,10 +87,15 @@ impl ManaRegen {
 }
 
 impl Iterator for ManaRegen {
-    // TODO: type Item = …;
+    type Item = u32;
 
     fn next(&mut self) -> Option<Self::Item> {
-        todo!()
+        if self.current == self.max {
+            None
+        } else {
+            self.current = (self.current + self.rate).min(self.max);
+            Some(self.current)
+        }
     }
 }
 

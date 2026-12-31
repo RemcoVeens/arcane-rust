@@ -13,7 +13,7 @@
 /// `rune` must be non-null, properly aligned, and point to an initialised
 /// `u32` that stays valid for the duration of the call.
 pub unsafe fn read_rune(rune: *const u32) -> u32 {
-    todo!()
+    unsafe { *rune }
 }
 
 /// Engrave `value` into the slot behind a raw pointer.
@@ -23,14 +23,16 @@ pub unsafe fn read_rune(rune: *const u32) -> u32 {
 /// `slot` must be non-null, properly aligned, valid for writes, and no
 /// other reference to that `u32` may be in use during the call.
 pub unsafe fn engrave_rune(slot: *mut u32, value: u32) {
-    todo!()
+    unsafe { *slot = value };
 }
 
 /// (safe) Swap two mana values using raw pointers (`std::ptr::swap`).
 ///
 /// Two `&mut` can never alias, so the raw-pointer contract always holds.
 pub fn swap_mana(a: &mut u32, b: &mut u32) {
-    todo!()
+    unsafe {
+        std::ptr::swap(a, b);
+    }
 }
 
 /// (safe) The first rune, or `None` for an empty slice.
@@ -39,7 +41,11 @@ pub fn swap_mana(a: &mut u32, b: &mut u32) {
 /// `get_unchecked(0)` inside `unsafe`. (Yes, `runes.first()` would do — this
 /// is practice for the "check, then trust" pattern.)
 pub fn first_rune(runes: &[u32]) -> Option<u32> {
-    todo!()
+    if runes.is_empty() {
+        None
+    } else {
+        Some(unsafe { *runes.get_unchecked(0) })
+    }
 }
 
 /// (safe) Split the ranks into two mutable halves `[0, mid)` and `[mid, len)`,
@@ -50,7 +56,15 @@ pub fn first_rune(runes: &[u32]) -> Option<u32> {
 ///
 /// Panics if `mid > ranks.len()` (the message must contain "mid out of bounds").
 pub fn split_ranks(ranks: &mut [u32], mid: usize) -> (&mut [u32], &mut [u32]) {
-    todo!()
+    let len = ranks.len();
+    assert!(mid <= len, "mid out of bounds");
+    let ptr = ranks.as_mut_ptr();
+    unsafe {
+        (
+            std::slice::from_raw_parts_mut(ptr, mid),
+            std::slice::from_raw_parts_mut(ptr.add(mid), len - mid),
+        )
+    }
 }
 
 #[cfg(test)]
@@ -84,7 +98,11 @@ mod tests {
     #[test]
     fn the_first_rune() {
         assert_eq!(first_rune(&[7, 8, 9]), Some(7));
-        assert_eq!(first_rune(&[]), None, "an empty slice has no first rune — don't read past it!");
+        assert_eq!(
+            first_rune(&[]),
+            None,
+            "an empty slice has no first rune — don't read past it!"
+        );
     }
 
     #[test]

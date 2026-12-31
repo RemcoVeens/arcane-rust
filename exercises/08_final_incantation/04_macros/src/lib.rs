@@ -22,8 +22,12 @@ pub struct Spell {
 /// works from other crates.
 #[macro_export]
 macro_rules! spell {
-    ($($anything:tt)*) => {
-        todo!()
+    ($name:ident=>$cost:expr, $power:expr) => {
+        $crate::Spell {
+            name: stringify!($name),
+            cost: $cost,
+            power: $power,
+        }
     };
 }
 
@@ -39,8 +43,11 @@ macro_rules! spell {
 /// (so its type is `Vec<Spell>`). An empty `spellbook! {}` is an empty Vec.
 #[macro_export]
 macro_rules! spellbook {
-    ($($anything:tt)*) => {
-        todo!()
+    () => {
+        vec![]
+    };
+    ($($name:ident=> $cost:expr, $power:expr);* $(;)?) => {
+        vec![$($crate::spell!($name=>$cost, $power)),*]
     };
 }
 
@@ -52,11 +59,15 @@ macro_rules! spellbook {
 /// `book` is any expression that has `.iter()` over `Spell`s (e.g. a `Vec<Spell>`).
 #[macro_export]
 macro_rules! cast {
-    // placeholder: the type annotation only helps the starter compile
-    ($($anything:tt)*) => {{
-        let placeholder: Option<u32> = todo!();
-        placeholder
-    }};
+    ($book:expr, $name:ident) => {
+        $book
+            .iter()
+            .find(|s| s.name == stringify!($name))
+            .map(|s| s.power)
+    };
+    ($book:expr, $name:ident x $times:expr) => {
+        $crate::cast!($book, $name).map(|p| p * $times)
+    };
 }
 
 /// The largest of one or more `u32` powers, computed by a RECURSIVE macro:
@@ -64,11 +75,12 @@ macro_rules! cast {
 /// - `max_power!(x, rest...)` → the larger of `x` and `max_power!(rest...)`
 #[macro_export]
 macro_rules! max_power {
-    // placeholder: the type annotation only helps the starter compile
-    ($($anything:tt)*) => {{
-        let placeholder: u32 = todo!();
-        placeholder
-    }};
+    ($x:expr) => {
+        $x
+    };
+    ($x:expr, $($rest:expr), +)=> {
+        ::core::cmp::max($x, $crate::max_power!($($rest),+))
+    }
 }
 
 #[cfg(test)]
@@ -88,7 +100,14 @@ mod tests {
     #[test]
     fn spell_builds_a_spell() {
         let s: Spell = spell!(Fireball => 30, 45);
-        assert_eq!(s, Spell { name: "Fireball", cost: 30, power: 45 });
+        assert_eq!(
+            s,
+            Spell {
+                name: "Fireball",
+                cost: 30,
+                power: 45
+            }
+        );
     }
 
     #[test]
@@ -102,7 +121,14 @@ mod tests {
     fn a_spellbook_from_the_dsl() {
         let book = the_book();
         assert_eq!(book.len(), 5);
-        assert_eq!(book[2], Spell { name: "ArcaneBlast", cost: 40, power: 60 });
+        assert_eq!(
+            book[2],
+            Spell {
+                name: "ArcaneBlast",
+                cost: 40,
+                power: 60
+            }
+        );
         assert_eq!(book[4].name, "Meteor");
     }
 
